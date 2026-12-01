@@ -90,11 +90,12 @@ body {
   padding: 0 24px;
 }
 
+/* Clears the fixed pill. */
 .page {
   width: 100%;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 28px 24px 96px;
+  padding: calc(var(--nav-h) + 26px) 24px 96px;
 }
 
 /* Narrow pages: forms read better in a column. */
@@ -205,9 +206,13 @@ a {
 
 /* -- 3. Floating pill navigation ------------------------------------------ */
 
+/* Fixed, not sticky: the pill floats over the page and takes no space in
+   the flow, so the hero can own the full height of the screen. */
 .nav-wrap {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 60;
   padding: 16px 16px 0;
   pointer-events: none;
@@ -476,11 +481,9 @@ a {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* Slides up behind the floating nav, then grows by the same amount so it
-     still reaches the bottom of the screen. */
-  margin-top: calc(-1 * var(--nav-h));
+  /* The nav floats over the top of it, so the hero gets the whole screen. */
   padding-top: var(--nav-h);
-  min-height: calc(100svh + var(--nav-h));
+  min-height: 100svh;
   overflow: hidden;
   color: #fff;
   background: linear-gradient(
@@ -510,74 +513,79 @@ a {
   pointer-events: none;
 }
 
-/* The road: a flat plane laid down away from the viewer.
+/* The road.
 
-   The container holds the perspective; the plane is rotated almost flat with
-   its far edge at the horizon, so the lane markings converge the way a real
-   road does. The mask fades the far end into the sunrise instead of ending
-   on a hard line. */
+   Drawn with clip-path rather than 3D transforms, so the geometry is exact
+   at every screen size: two stacked trapezoids that both narrow to a point
+   at the horizon. The back one is slightly wider, and the sliver of it that
+   shows past the front one *is* the painted edge line — widest at your feet,
+   vanishing in the distance, exactly like a real road.
+
+   The dashes are separate elements that travel from the vanishing point to
+   the bottom of the screen, growing as they come. Staggered negative delays
+   put them on the road at different distances from the start. */
 .hero-road {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 48%;
-  perspective: 300px;
-  perspective-origin: 50% 0%;
+  height: 46%;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%);
 }
 
-.road {
+.road-edges,
+.road-fill,
+.road-dashes {
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: 2400px;
-  height: 2600px;
-  margin-left: -1200px;
-  transform: rotateX(76deg);
-  transform-origin: 50% 0%;
-  background: linear-gradient(to bottom, #2a1913 0%, #3b241c 40%, #4a2e22 100%);
+  inset: 0;
 }
 
-/* The dashes down the middle, flowing toward the viewer. */
-.road-dash {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 18px;
-  margin-left: -9px;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(234, 229, 222, 0.92) 0 110px,
-    rgba(234, 229, 222, 0) 110px 300px
+.road-edges {
+  clip-path: polygon(50% 0%, 50% 0%, 114% 100%, -14% 100%);
+  background: linear-gradient(
+    to top,
+    rgba(234, 229, 222, 0.55),
+    rgba(234, 229, 222, 0) 72%
   );
-  animation: dash-run 1.5s linear infinite;
 }
 
-/* The two edges of the carriageway. */
-.road-edge {
+.road-fill {
+  clip-path: polygon(50% 0%, 50% 0%, 111% 100%, -11% 100%);
+  background: linear-gradient(to top, #4a2e22 0%, #33201a 55%, #2a1913 100%);
+}
+
+.road-dashes {
+  clip-path: polygon(50% 0%, 50% 0%, 111% 100%, -11% 100%);
+}
+
+.road-dashes i {
   position: absolute;
   top: 0;
-  bottom: 0;
-  width: 10px;
-  background: rgba(234, 229, 222, 0.5);
+  left: 50%;
+  width: 14px;
+  height: 34px;
+  margin-left: -7px;
+  border-radius: 3px;
+  background: rgba(234, 229, 222, 0.92);
+  transform-origin: 50% 0;
+  animation: drive 2.6s linear infinite;
+  animation-delay: calc(var(--i) * -0.325s);
 }
 
-.road-edge-l {
-  left: calc(50% - 620px);
-}
-
-.road-edge-r {
-  left: calc(50% + 610px);
-}
-
-@keyframes dash-run {
-  to {
-    transform: translateY(300px);
+@keyframes drive {
+  0% {
+    transform: translateY(0) scale(0.05);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1180%) scale(1.9);
+    opacity: 1;
   }
 }
 
@@ -1452,10 +1460,15 @@ legend {
     scroll-behavior: auto;
   }
 
-  .road-dash,
   .seats.just-changed .pip,
   a.ride-card:hover .route::before {
     animation: none;
+  }
+
+  /* Frozen mid-animation the markers would be invisible specks, so the
+     road simply keeps its shape and loses the traffic. */
+  .road-dashes {
+    display: none;
   }
 
   .toast {
