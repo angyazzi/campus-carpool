@@ -1,53 +1,63 @@
 /* ===========================================================================
-   Campus Carpool Board — one stylesheet for the whole site.
+   Campus Carpool Board — stylesheet
 
-   Sections:
-     1.  Design tokens (colours, type, spacing)
+   Design direction: "golden hour commute."
+   Students carpool at two moments — early morning and dusk. So the palette is
+   that hour: Yale Blue is the sky before sunrise, Goldenrod is headlights and
+   low sun on asphalt, Dust Grey is daylight, Dark Coffee is the road itself.
+
+   Sections
+     1.  Tokens
      2.  Base + layout
-     3.  Navigation
-     4.  Cards
-     5.  The route diagram + seat pips  (the look of the project)
-     6.  Badges
-     7.  Buttons
-     8.  Forms
-     9.  Tabs, lists, empty states
-     10. Toasts
-     11. Auth page
-     12. Wider screens
+     3.  Floating pill navigation (+ burger menu)
+     4.  The hero: a road at dawn
+     5.  Cards
+     6.  Route diagram + seat pips
+     7.  Badges
+     8.  Buttons
+     9.  Forms
+     10. Board grid, tabs, requests, empty states
+     11. Toasts
+     12. Motion + reduced motion
    =========================================================================== */
 
-/* -- 1. Design tokens ----------------------------------------------------- */
+/* -- 1. Tokens ------------------------------------------------------------ */
 
 :root {
-  --ink: #10211b;
-  --ink-2: #3c544b;
-  --muted: #6c8078;
+  /* The five chosen colours */
+  --navy: #0f3b59; /* Yale Blue */
+  --steel: #7d929e; /* Cool Steel */
+  --dust: #dbd4cc; /* Dust Grey */
+  --gold: #dba12c; /* Goldenrod */
+  --coffee: #3e251e; /* Dark Coffee */
 
-  --bg: #eef2f0;
+  /* Tones derived from them, so nothing is off-palette */
+  --navy-deep: #092739;
+  --navy-lift: #1b5480;
+  --navy-soft: #dce6ee;
+  --gold-deep: #b5811d;
+  --gold-soft: #f7e9cd;
+  --brick: #8f3a24; /* rejected — coffee pushed toward red */
+  --brick-soft: #f3e0d9;
+  --steel-soft: #e4e9eb;
+
+  --ink: #241a15; /* body text */
+  --ink-2: #4e4039;
+  --muted: #6f7f89;
+  --page: #eae5de; /* lightened dust */
   --surface: #ffffff;
-  --line: #dde5e1;
-
-  --accent: #0e8f5e;
-  --accent-dark: #0a7149;
-  --accent-soft: #dcf1e6;
-
-  --warn: #8a6410;
-  --warn-soft: #faf0d8;
-
-  --danger: #b23b36;
-  --danger-soft: #fae7e5;
-
-  --grey-soft: #e7ece9;
+  --line: #ddd5cb;
 
   --display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
   --body: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --radius: 16px;
-  --radius-sm: 10px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shell: 1180px;
 
-  --shadow: 0 1px 2px rgba(16, 33, 27, 0.05),
-    0 10px 28px -16px rgba(16, 33, 27, 0.22);
+  --shadow: 0 1px 2px rgba(36, 26, 21, 0.04), 0 14px 34px -20px rgba(36, 26, 21, 0.3);
+  --shadow-lift: 0 2px 4px rgba(36, 26, 21, 0.05), 0 26px 50px -24px rgba(15, 59, 89, 0.45);
 }
 
 /* -- 2. Base + layout ----------------------------------------------------- */
@@ -58,44 +68,61 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--page);
   color: var(--ink);
   font-family: var(--body);
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
-.page {
-  max-width: 640px;
+/* The one width every section lines up to. */
+.shell {
+  width: 100%;
+  max-width: var(--shell);
   margin: 0 auto;
-  padding: 20px 16px 72px;
+  padding: 0 24px;
+}
+
+.page {
+  width: 100%;
+  max-width: var(--shell);
+  margin: 0 auto;
+  padding: 28px 24px 96px;
+}
+
+/* Narrow pages: forms read better in a column. */
+.page-narrow {
+  max-width: 660px;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   margin: 0;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 h3 {
   font-size: 1rem;
+  font-weight: 600;
 }
 
 p {
@@ -103,15 +130,16 @@ p {
 }
 
 a {
-  color: var(--accent-dark);
+  color: var(--navy);
 }
 
-/* The small mono labels used for times, counts and section headers. */
+/* Mono micro-labels: times, counts, section eyebrows. */
 .label {
+  display: inline-block;
   font-family: var(--mono);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -120,24 +148,26 @@ a {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 
 .page-head p {
   color: var(--muted);
   font-size: 0.9375rem;
-  margin-top: 4px;
+  margin-top: 6px;
+  max-width: 48ch;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .stack-lg {
-  gap: 20px;
+  gap: 22px;
 }
 
 .row {
@@ -167,46 +197,53 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
   border-radius: 4px;
 }
 
-/* -- 3. Navigation -------------------------------------------------------- */
+/* -- 3. Floating pill navigation ------------------------------------------ */
 
-.nav {
+.nav-wrap {
   position: sticky;
   top: 0;
-  z-index: 20;
-  background: rgba(238, 242, 240, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  z-index: 60;
+  padding: 16px 16px 0;
+  pointer-events: none;
 }
 
-.nav-top {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 12px 16px 8px;
+.nav {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 18px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 9px 9px 9px 22px;
+  border-radius: 999px;
+  background: rgba(15, 59, 89, 0.9);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(219, 212, 204, 0.14);
+  box-shadow: 0 18px 40px -24px rgba(9, 39, 57, 0.9);
+  pointer-events: auto;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  margin-right: auto;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   letter-spacing: -0.02em;
-  color: var(--ink);
+  color: #fff;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-/* The brand mark repeats the route motif: a hollow stop, a dashed line,
-   a filled stop. */
+/* The mark repeats the route motif: hollow stop, dashed line, filled stop. */
 .brand-mark {
   position: relative;
   width: 26px;
@@ -214,7 +251,7 @@ a {
   flex: none;
   background-image: linear-gradient(
     to right,
-    var(--accent) 0 3px,
+    var(--gold) 0 3px,
     transparent 3px 6px
   );
   background-size: 6px 2px;
@@ -235,136 +272,482 @@ a {
 
 .brand-mark::before {
   left: 0;
-  border: 2.5px solid var(--accent);
-  background: var(--bg);
+  border: 2.5px solid var(--gold);
+  background: var(--navy);
 }
 
 .brand-mark::after {
   right: 0;
-  background: var(--accent);
+  background: var(--gold);
 }
 
-.nav-links {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px 10px;
+.nav-menu {
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav-links::-webkit-scrollbar {
-  display: none;
-}
-
-.nav-links a {
-  flex: none;
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  gap: 4px;
+}
+
+.nav-menu a {
+  padding: 8px 14px;
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--ink-2);
+  color: rgba(234, 229, 222, 0.78);
   text-decoration: none;
   white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
-.nav-links a:hover {
-  background: var(--grey-soft);
+.nav-menu a:hover {
+  background: rgba(219, 212, 204, 0.12);
+  color: #fff;
 }
 
-.nav-links a.is-active {
-  background: var(--ink);
+.nav-menu a.is-active {
+  background: rgba(219, 212, 204, 0.16);
+  color: #fff;
+}
+
+.nav-menu .nav-cta {
+  margin-left: 6px;
+  padding: 9px 18px;
+  background: var(--gold);
+  color: var(--coffee);
+  font-weight: 700;
+}
+
+.nav-menu .nav-cta:hover {
+  background: #e8ae3a;
+  color: var(--coffee);
+}
+
+.nav-logout {
+  display: flex;
+}
+
+.nav-logout button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(234, 229, 222, 0.7);
+  font-family: var(--body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.nav-logout button:hover {
+  background: rgba(219, 212, 204, 0.12);
   color: #fff;
 }
 
 .nav-badge {
   display: inline-grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  margin-left: 6px;
   border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warn);
+  background: var(--gold);
+  color: var(--coffee);
   font-family: var(--mono);
   font-size: 0.6875rem;
   font-weight: 600;
 }
 
-.nav-links a.is-active .nav-badge {
-  background: #fff;
-  color: var(--ink);
+/* Burger: hidden on desktop, shown under 900px. */
+.burger {
+  display: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(219, 212, 204, 0.12);
+  cursor: pointer;
 }
 
-/* -- 4. Cards ------------------------------------------------------------- */
+.burger span {
+  display: block;
+  width: 17px;
+  height: 2px;
+  margin: 3.5px auto;
+  border-radius: 2px;
+  background: var(--dust);
+  transition: transform 0.22s ease, opacity 0.18s ease;
+}
+
+.burger[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(5.5px) rotate(45deg);
+}
+
+.burger[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+
+.burger[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-5.5px) rotate(-45deg);
+}
+
+@media (max-width: 900px) {
+  .burger {
+    display: block;
+  }
+
+  .nav {
+    padding-right: 9px;
+  }
+
+  .nav-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 10px;
+    border-radius: 22px;
+    background: rgba(15, 59, 89, 0.97);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(219, 212, 204, 0.14);
+    box-shadow: 0 24px 50px -24px rgba(9, 39, 57, 0.9);
+
+    /* closed state */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  }
+
+  .nav-menu.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .nav-menu a,
+  .nav-logout button {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    text-align: left;
+  }
+
+  .nav-menu .nav-cta {
+    margin: 4px 0 0;
+    text-align: center;
+  }
+
+  .nav-logout {
+    width: 100%;
+  }
+}
+
+/* -- 4. The hero: a road at dawn ------------------------------------------ */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  margin-top: -74px; /* slide up behind the floating nav */
+  padding-top: 74px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(
+    180deg,
+    var(--navy-deep) 0%,
+    var(--navy) 38%,
+    #1a4e74 58%,
+    #6a4a2c 80%,
+    var(--coffee) 100%
+  );
+}
+
+/* The sun sitting on the horizon. */
+.hero-sun {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(1000px, 130vw);
+  height: 420px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(219, 161, 44, 0.6) 0%,
+    rgba(219, 161, 44, 0.22) 38%,
+    rgba(219, 161, 44, 0) 70%
+  );
+  pointer-events: none;
+}
+
+/* The road plane, tilted away from the viewer. */
+.hero-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.road {
+  position: absolute;
+  bottom: -40%;
+  left: 50%;
+  width: 2200px;
+  height: 1400px;
+  margin-left: -1100px;
+  transform: perspective(300px) rotateX(63deg);
+  transform-origin: 50% 100%;
+  background: linear-gradient(
+    to top,
+    #241510 0%,
+    #33201a 36%,
+    rgba(62, 37, 30, 0) 86%
+  );
+}
+
+/* The dashes down the middle, flowing toward the viewer. */
+.road-dash {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(234, 229, 222, 0.8) 0 70px,
+    rgba(234, 229, 222, 0) 70px 180px
+  );
+  animation: dash-run 1.5s linear infinite;
+}
+
+.road-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(
+    to top,
+    rgba(234, 229, 222, 0.45),
+    rgba(234, 229, 222, 0)
+  );
+}
+
+.road-edge-l {
+  left: calc(50% - 340px);
+}
+
+.road-edge-r {
+  left: calc(50% + 336px);
+}
+
+@keyframes dash-run {
+  to {
+    transform: translateY(180px);
+  }
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 36px;
+  padding-top: 40px;
+  padding-bottom: 32px;
+}
+
+.hero-copy {
+  max-width: 17ch;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 22px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 0 0 4px rgba(219, 161, 44, 0.22);
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 7.4vw, 5.1rem);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+.hero-lede {
+  max-width: 44ch;
+  margin-top: 22px;
+  font-size: 1.0625rem;
+  color: rgba(234, 229, 222, 0.76);
+}
+
+/* The login / sign-up card riding on top of the hero. */
+.hero-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--ink);
+  box-shadow: 0 30px 70px -30px rgba(9, 39, 57, 0.85);
+}
+
+.hero-card h2 {
+  font-size: 1.3rem;
+}
+
+/* Real numbers from the database, along the bottom. */
+.hero-stats {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  padding-bottom: 36px;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.stat-num {
+  font-family: var(--display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(234, 229, 222, 0.6);
+}
+
+.hero-switch {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .hero-inner {
+    grid-template-columns: 1.15fr 420px;
+    gap: 60px;
+    padding-top: 10px;
+  }
+
+  .hero-stats {
+    gap: 14px 56px;
+  }
+}
+
+/* -- 5. Cards ------------------------------------------------------------- */
 
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px;
+  padding: 20px;
 }
 
 .card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .card-foot {
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-/* A whole ride card that links to the ride page. */
 a.ride-card {
   display: block;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1),
+    box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 a.ride-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 1px 2px rgba(16, 33, 27, 0.05),
-    0 16px 32px -18px rgba(16, 33, 27, 0.3);
+  transform: translateY(-4px);
+  border-color: rgba(219, 161, 44, 0.55);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Hovering a card runs the dashes along its route line. */
+a.ride-card:hover .route::before {
+  animation: route-flow 0.9s linear infinite;
 }
 
 .ride-card.is-past {
-  opacity: 0.6;
+  opacity: 0.62;
 }
 
-/* Departure time, set like a timetable entry. */
 .depart {
   text-align: right;
   flex: none;
 }
 
 .depart-time {
+  display: block;
   font-family: var(--mono);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  display: block;
+  color: var(--navy);
 }
 
 .depart-date {
   font-family: var(--mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -372,17 +755,17 @@ a.ride-card:hover {
 .driver {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   flex: none;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
+  background: var(--navy-soft);
+  color: var(--navy);
   display: grid;
   place-items: center;
   font-family: var(--display);
@@ -391,9 +774,9 @@ a.ride-card:hover {
 }
 
 .avatar-lg {
-  width: 52px;
-  height: 52px;
-  font-size: 1.25rem;
+  width: 58px;
+  height: 58px;
+  font-size: 1.35rem;
 }
 
 .driver-text {
@@ -401,6 +784,7 @@ a.ride-card:hover {
 }
 
 .driver-name {
+  display: block;
   font-weight: 600;
   font-size: 0.9375rem;
   white-space: nowrap;
@@ -409,6 +793,7 @@ a.ride-card:hover {
 }
 
 .driver-meta {
+  display: block;
   font-size: 0.8125rem;
   color: var(--muted);
   white-space: nowrap;
@@ -417,41 +802,89 @@ a.ride-card:hover {
 }
 
 .note {
-  margin-top: 12px;
-  padding: 10px 12px;
-  background: var(--bg);
-  border-radius: var(--radius-sm);
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--page);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
 
-/* -- 5. Route diagram + seat pips ----------------------------------------- */
+/* The next ride out, pinned above the board. */
+.next-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: linear-gradient(110deg, var(--navy-deep), var(--navy) 65%, var(--navy-lift));
+  color: #fff;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+.next-strip .label {
+  color: var(--gold);
+}
+
+.next-strip-route {
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+}
+
+.next-strip-when {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+/* -- 6. Route diagram + seat pips ----------------------------------------- */
 
 .route {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 15px;
   padding-left: 2px;
+  min-width: 0;
 }
 
-/* The dashed line that joins the two stops. */
 .route::before {
   content: "";
   position: absolute;
   left: 5px;
-  top: 12px;
-  bottom: 12px;
-  width: 0;
-  border-left: 2px dashed var(--accent);
-  opacity: 0.45;
+  top: 13px;
+  bottom: 13px;
+  width: 2px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--steel) 0 5px,
+    transparent 5px 10px
+  );
+  background-size: 2px 10px;
+  opacity: 0.8;
+}
+
+@keyframes route-flow {
+  to {
+    background-position-y: 10px;
+  }
 }
 
 .route-stop {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
+  min-width: 0;
 }
 
 .route-dot {
@@ -460,12 +893,13 @@ a.ride-card:hover {
   flex: none;
   border-radius: 999px;
   background: var(--surface);
-  border: 2.5px solid var(--accent);
+  border: 2.5px solid var(--navy);
   z-index: 1;
 }
 
 .route-dot-end {
-  background: var(--accent);
+  background: var(--gold);
+  border-color: var(--gold);
 }
 
 .route-place {
@@ -474,16 +908,17 @@ a.ride-card:hover {
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .route-lg .route-place {
-  font-size: 1.3125rem;
+  font-size: 1.4rem;
 }
 
 .seats {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
 }
 
 .pips {
@@ -493,15 +928,25 @@ a.ride-card:hover {
 
 .pip {
   width: 9px;
-  height: 9px;
+  height: 11px;
   border-radius: 2px;
-  background: var(--accent);
-  opacity: 0.85;
+  background: var(--gold);
 }
 
 .pip-taken {
   background: var(--line);
-  opacity: 1;
+}
+
+/* A seat changing hands while you watch the board. */
+.seats.just-changed .pip {
+  animation: pip-pulse 0.5s ease;
+}
+
+@keyframes pip-pulse {
+  50% {
+    transform: scaleY(1.45);
+    background: var(--navy);
+  }
 }
 
 .seats-text {
@@ -511,81 +956,106 @@ a.ride-card:hover {
   color: var(--ink-2);
 }
 
-/* -- 6. Badges ------------------------------------------------------------ */
+/* -- 7. Badges ------------------------------------------------------------ */
 
 .badge {
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 3px 9px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-family: var(--mono);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
-.badge-open,
-.badge-accepted {
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-}
-
-.badge-pending {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.badge-rejected {
-  background: var(--danger-soft);
-  color: var(--danger);
+/* Ride availability reads in navy. */
+.badge-open {
+  background: var(--navy-soft);
+  color: var(--navy);
 }
 
 .badge-full {
-  background: var(--ink);
+  background: var(--navy);
   color: #fff;
+}
+
+/* Your own request reads in gold: outlined while you wait, filled once granted. */
+.badge-pending {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.badge-accepted {
+  background: var(--gold);
+  color: var(--coffee);
+}
+
+.badge-rejected {
+  background: var(--brick-soft);
+  color: var(--brick);
 }
 
 .badge-cancelled,
 .badge-completed {
-  background: var(--grey-soft);
+  background: var(--steel-soft);
   color: var(--muted);
 }
 
-/* -- 7. Buttons ----------------------------------------------------------- */
+/* -- 8. Buttons ----------------------------------------------------------- */
 
 .btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 11px 16px;
+  gap: 8px;
+  padding: 12px 20px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--grey-soft);
+  border-radius: 999px;
+  background: var(--steel-soft);
   color: var(--ink);
   font-family: var(--body);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.18s ease, border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  transform: none;
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--navy);
   color: #fff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-dark);
+  background: var(--navy-lift);
+}
+
+/* Gold is reserved for the single most important action on a screen. */
+.btn-gold {
+  background: var(--gold);
+  color: var(--coffee);
+  font-weight: 700;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: #e8ae3a;
 }
 
 .btn-ghost {
@@ -596,19 +1066,20 @@ a.ride-card:hover {
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--surface);
+  border-color: var(--steel);
 }
 
 .btn-danger {
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--brick-soft);
+  color: var(--brick);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #f6d9d6;
+  background: #eed2c8;
 }
 
 .btn-sm {
-  padding: 7px 12px;
+  padding: 8px 14px;
   font-size: 0.8125rem;
 }
 
@@ -617,33 +1088,33 @@ a.ride-card:hover {
 }
 
 .btn-wa {
-  background: var(--accent-soft);
-  color: var(--accent-dark);
+  background: var(--navy-soft);
+  color: var(--navy);
 }
 
-/* -- 8. Forms ------------------------------------------------------------- */
+/* -- 9. Forms ------------------------------------------------------------- */
 
 .field {
   display: block;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .field > span {
   display: block;
   font-size: 0.875rem;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 
 .hint {
   font-weight: 400;
   color: var(--muted);
   font-size: 0.8125rem;
-  margin: 8px 0 0;
+  margin: 9px 0 0;
 }
 
 .field .hint {
-  margin-top: 5px;
+  margin-top: 6px;
   margin-bottom: 0;
 }
 
@@ -651,7 +1122,7 @@ input,
 select,
 textarea {
   width: 100%;
-  padding: 11px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -662,87 +1133,80 @@ textarea {
 
 textarea {
   resize: vertical;
-  min-height: 78px;
+  min-height: 84px;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(219, 161, 44, 0.22);
 }
 
 .field-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
 }
 
 fieldset {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 14px;
-  margin: 0 0 14px;
+  padding: 16px;
+  margin: 0 0 16px;
 }
 
 legend {
-  padding: 0 6px;
+  padding: 0 7px;
   font-family: var(--display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.9375rem;
 }
 
 .form-error {
-  margin-bottom: 12px;
-  padding: 10px 12px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
   border-radius: var(--radius-sm);
-  background: var(--danger-soft);
-  color: var(--danger);
+  background: var(--brick-soft);
+  color: var(--brick);
   font-size: 0.875rem;
 }
 
-/* -- 9. Tabs, lists, empty states ----------------------------------------- */
+/* -- 10. Board grid, tabs, requests, empty states ------------------------- */
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 16px;
-  background: var(--grey-soft);
-  border-radius: 999px;
+/* The board becomes columns as soon as there's room. */
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 18px;
+  align-items: start;
 }
 
-/* The tabs are links, not buttons, so each one has its own URL. */
-.tab {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font-family: var(--body);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
+/* The ride page: details pinned left, requests scrolling on the right. */
+.ride-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: start;
 }
 
-.tab[aria-selected="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgba(16, 33, 27, 0.12);
+@media (min-width: 980px) {
+  .ride-layout {
+    grid-template-columns: 400px 1fr;
+  }
+
+  .ride-layout > .ride-main {
+    position: sticky;
+    top: 96px;
+  }
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
 }
 
 .filters input[type="search"] {
@@ -757,37 +1221,69 @@ legend {
   flex: 0 0 auto;
 }
 
+@media (min-width: 620px) {
+  .filters input[type="search"] {
+    flex: 1 1 260px;
+  }
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: 22px;
+  background: rgba(125, 146, 158, 0.17);
+  border-radius: 999px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--navy);
+  box-shadow: 0 1px 3px rgba(36, 26, 21, 0.14);
+}
+
+.tab .nav-badge {
+  margin-left: 0;
+}
+
 .empty {
-  padding: 36px 20px;
+  padding: 56px 24px;
   text-align: center;
   background: var(--surface);
   border: 1px dashed var(--line);
   border-radius: var(--radius);
+  grid-column: 1 / -1;
 }
 
 .empty h2 {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .empty p {
   color: var(--muted);
   font-size: 0.9375rem;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
-.loading {
-  padding: 32px;
-  text-align: center;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-/* A request from a passenger, in the driver's list. */
 .request {
-  padding: 14px 0;
+  padding: 18px 0;
   border-top: 1px solid var(--line);
 }
 
@@ -797,26 +1293,26 @@ legend {
 }
 
 .request-msg {
-  margin-top: 9px;
-  padding-left: 11px;
-  border-left: 2px solid var(--accent-soft);
+  margin-top: 10px;
+  padding-left: 13px;
+  border-left: 2px solid var(--gold);
   font-size: 0.9375rem;
   color: var(--ink-2);
 }
 
 .request-actions {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-/* The contact panel, only drawn once a request is accepted. */
+/* Contact details. Only ever drawn once a request is accepted. */
 .contact {
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  border: 1px solid #bfe5d1;
+  background: var(--gold-soft);
+  border: 1px solid rgba(219, 161, 44, 0.45);
 }
 
 .contact dl,
@@ -824,46 +1320,38 @@ legend {
   margin: 10px 0 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 8px 16px;
+  gap: 8px 18px;
   font-size: 0.9375rem;
 }
 
+.contact dt,
 .contact-list dt {
   font-family: var(--mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   align-self: center;
 }
 
+.contact dt {
+  color: var(--gold-deep);
+}
+
+.contact dd,
 .contact-list dd {
   margin: 0;
   font-weight: 600;
 }
 
-.contact dt {
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-dark);
-  align-self: center;
-}
-
-.contact dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* -- 10. Toasts ----------------------------------------------------------- */
+/* -- 11. Toasts ----------------------------------------------------------- */
 
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  bottom: 24px;
   transform: translateX(-50%);
-  z-index: 50;
+  z-index: 80;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -873,18 +1361,18 @@ legend {
 }
 
 .toast {
-  padding: 11px 16px;
+  padding: 12px 20px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--navy);
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 500;
-  box-shadow: 0 10px 30px -10px rgba(16, 33, 27, 0.5);
-  animation: toast-in 0.22s ease;
+  box-shadow: 0 16px 40px -14px rgba(9, 39, 57, 0.7);
+  animation: toast-in 0.24s ease;
 }
 
 .toast-error {
-  background: var(--danger);
+  background: var(--brick);
 }
 
 .toast.is-leaving {
@@ -895,146 +1383,47 @@ legend {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
 }
 
-/* -- 11. Auth page -------------------------------------------------------- */
+/* -- 12. Motion ----------------------------------------------------------- */
 
-.auth {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 24px;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 32px 16px 48px;
+/* Cards arrive as you scroll to them. Staggered by --i, set in the template. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
 }
 
-.auth-hero h1 {
-  font-size: 2.125rem;
-  margin-bottom: 10px;
-}
-
-.auth-hero p {
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-/* The hero route: a dot travels from the pick-up point to campus. */
-.hero-route {
-  position: relative;
-  height: 54px;
-  margin-bottom: 22px;
-}
-
-.hero-track {
-  position: absolute;
-  left: 13px;
-  right: 13px;
-  top: 50%;
-  height: 0;
-  border-top: 2px dashed var(--accent);
-  opacity: 0.4;
-}
-
-.hero-stop {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 2.5px solid var(--accent);
-}
-
-.hero-stop-a {
-  left: 6px;
-}
-
-.hero-stop-b {
-  right: 6px;
-  background: var(--accent);
-}
-
-.hero-car {
-  position: absolute;
-  top: 50%;
-  left: 13px;
-  width: 10px;
-  height: 10px;
-  margin-top: -5px;
-  border-radius: 3px;
-  background: var(--ink);
-  animation: drive 3.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-
-.hero-labels {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -4px;
-  display: flex;
-  justify-content: space-between;
-}
-
-@keyframes drive {
-  0%,
-  8% {
-    left: 13px;
-  }
-  72%,
-  100% {
-    left: calc(100% - 23px);
-  }
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 55ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-car {
-    animation: none;
-    left: calc(50% - 5px);
+  html {
+    scroll-behavior: auto;
   }
 
-  a.ride-card:hover {
-    transform: none;
+  .road-dash,
+  .seats.just-changed .pip,
+  a.ride-card:hover .route::before {
+    animation: none;
   }
 
   .toast {
     animation: none;
   }
-}
 
-.auth-switch {
-  text-align: center;
-  font-size: 0.9375rem;
-  color: var(--muted);
-}
-
-.link-btn {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--accent-dark);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* -- 12. Wider screens ---------------------------------------------------- */
-
-@media (min-width: 560px) {
-  .filters input[type="search"] {
-    flex: 1 1 240px;
+  a.ride-card:hover,
+  .btn:hover:not(:disabled) {
+    transform: none;
   }
 
-  .page {
-    padding-top: 28px;
-  }
-
-  h1 {
-    font-size: 2rem;
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -3,49 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f3b59" />
     <title>{% block title %}Campus Carpool{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   </head>
   <body>
     {% if current_user.is_authenticated and current_user.profile_complete %}
-      <header class="nav">
-        <div class="nav-top">
+      {# The floating pill. It sits over the page rather than across it, and
+         collapses to a burger under 900px. #}
+      <div class="nav-wrap">
+        <nav class="nav" aria-label="Main">
           <a class="brand" href="{{ url_for('board') }}">
             <span class="brand-mark" aria-hidden="true"></span>
             <span class="brand-name">Campus Carpool</span>
           </a>
-          <form method="post" action="{{ url_for('logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-            <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
-          </form>
-        </div>
-        <nav class="nav-links" aria-label="Main">
-          {# The active link is worked out from the page we're on, so no
-             view has to remember to pass it in. #}
-          <a href="{{ url_for('board') }}"
-             {% if request.endpoint == 'board' %}class="is-active" aria-current="page"{% endif %}>Board</a>
-          <a href="{{ url_for('post_ride') }}"
-             {% if request.endpoint == 'post_ride' %}class="is-active" aria-current="page"{% endif %}>Post a ride</a>
-          <a href="{{ url_for('my_rides') }}"
-             {% if request.endpoint == 'my_rides' %}class="is-active" aria-current="page"{% endif %}>
-            My rides
-            {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
-          </a>
-          <a href="{{ url_for('my_profile') }}"
-             {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
+
+          <button class="burger" id="burger" type="button"
+                  aria-expanded="false" aria-controls="nav-menu" aria-label="Menu">
+            <span></span><span></span><span></span>
+          </button>
+
+          <div class="nav-menu" id="nav-menu">
+            <a href="{{ url_for('board') }}"
+               {% if request.endpoint == 'board' %}class="is-active" aria-current="page"{% endif %}>Board</a>
+            <a href="{{ url_for('my_rides') }}"
+               {% if request.endpoint == 'my_rides' %}class="is-active" aria-current="page"{% endif %}>
+              My rides
+              {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('my_profile') }}"
+               {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
+
+            <form class="nav-logout" method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <button type="submit">Log out</button>
+            </form>
+
+            <a class="nav-cta" href="{{ url_for('post_ride') }}">Post a ride</a>
+          </div>
         </nav>
-      </header>
+      </div>
     {% endif %}
 
     {% block body %}{% endblock %}
 
-    {# Confirmation messages after an action: "Request sent!", "Passenger accepted" #}
+    {# Confirmation messages: "Request sent!", "Passenger accepted" #}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <div class="toasts" role="status" aria-live="polite">

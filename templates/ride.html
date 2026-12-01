@@ -3,11 +3,13 @@
 {% block title %}{{ ride.from_place }} → {{ ride.to_place }} · Campus Carpool{% endblock %}
 
 {% block body %}
-<main class="page stack stack-lg">
+<main class="page">
+ <div class="ride-layout">
 
   {# ---------------------------------------------------------------------
-     The ride itself
+     The ride itself — pinned on the left once there's room for two columns
      --------------------------------------------------------------------- #}
+  <div class="ride-main">
   <div class="card">
     <div class="card-head">
       {{ route(ride.from_place, ride.to_place, large=true) }}
@@ -45,11 +47,13 @@
       {% endif %}
     </div>
   </div>
-
+  </div>
 
   {# ---------------------------------------------------------------------
-     The driver's side: everyone who asked to join
+     The second column: the decision. For the driver, every request that
+     came in. For everybody else, their own request.
      --------------------------------------------------------------------- #}
+  <div class="stack stack-lg">
   {% if i_am_driver %}
 
     {% set pending = ride.pending_requests() %}
@@ -342,5 +346,7 @@
     {% endif %}
 
   {% endif %}
+  </div>
+ </div>
 </main>
 {% endblock %}

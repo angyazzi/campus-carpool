@@ -270,29 +270,44 @@ def shared_ride_with(viewer, other):
 # ---------------------------------------------------------------------------
 
 
+def public_stats():
+    """Totals for the hero on the login and sign-up pages.
+
+    Counts only. These pages are public, so they must never show a route, a
+    name or a departure time — that would tell the world who travels where.
+    """
+    return {
+        "rides": db.session.scalar(select(db.func.count(Ride.id))) or 0,
+        "seats": db.session.scalar(
+            select(db.func.count(SeatRequest.id)).where(
+                SeatRequest.status == "accepted"
+            )
+        )
+        or 0,
+        "students": db.session.scalar(select(db.func.count(User.id))) or 0,
+    }
+
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if current_user.is_authenticated:
         return redirect(url_for("board"))
+
+    def page(error=None, email=""):
+        return render_template(
+            "signup.html", error=error, email=email, stats=public_stats()
+        )
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
         if not email or "@" not in email:
-            return render_template(
-                "signup.html", error="That email address doesn't look right.", email=email
-            )
+            return page("That email address doesn't look right.", email)
         if len(password) < 6:
-            return render_template(
-                "signup.html", error="Use a password of at least 6 characters.", email=email
-            )
+            return page("Use a password of at least 6 characters.", email)
         if db.session.scalar(select(User).where(User.email == email)):
-            return render_template(
-                "signup.html",
-                error="That email already has an account. Log in instead.",
-                email=email,
-            )
+            return page("That email already has an account. Log in instead.", email)
 
         user = User(email=email)
         user.set_password(password)
@@ -302,13 +317,18 @@ def signup():
         login_user(user)
         return redirect(url_for("profile_setup"))
 
-    return render_template("signup.html", error=None, email="")
+    return page()
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("board"))
+
+    def page(error=None, email=""):
+        return render_template(
+            "login.html", error=error, email=email, stats=public_stats()
+        )
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -317,16 +337,14 @@ def login():
         user = db.session.scalar(select(User).where(User.email == email))
         if user is None or not user.check_password(password):
             # Deliberately vague: it must not reveal which emails exist.
-            return render_template(
-                "login.html", error="Wrong email or password.", email=email
-            )
+            return page("Wrong email or password.", email)
 
         login_user(user)
         if not user.profile_complete:
             return redirect(url_for("profile_setup"))
         return redirect(url_for("board"))
 
-    return render_template("login.html", error=None, email="")
+    return page()
 
 
 @app.post("/logout")
@@ -425,7 +443,13 @@ def board():
             on_date = ""
 
     return render_template(
-        "board.html", rides=rides, search=search, on_date=on_date, filtered=bool(search or on_date)
+        "board.html",
+        rides=rides,
+        search=search,
+        on_date=on_date,
+        filtered=bool(search or on_date),
+        # The soonest ride, pulled out for the strip at the top of the board.
+        next_ride=rides[0] if rides else None,
     )
 
 

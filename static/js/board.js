@@ -42,6 +42,11 @@ function updateCard(ride) {
   const seats = document.querySelector(`.seats[data-ride="${ride.id}"]`);
   if (!seats) return;
 
+  // Did somebody just get a seat while we were looking at the board?
+  const previous = seats.dataset.taken;
+  const changed = previous !== undefined && previous !== String(ride.seats_taken);
+  seats.dataset.taken = String(ride.seats_taken);
+
   // Redraw the pips: filled ones are seats already given away.
   const pips = seats.querySelector(".pips");
   if (pips) {
@@ -50,6 +55,12 @@ function updateCard(ride) {
       markup += `<i class="pip${i < ride.seats_taken ? " pip-taken" : ""}"></i>`;
     }
     pips.innerHTML = markup;
+  }
+
+  // Give the pips a pulse so the change is noticed, not just rendered.
+  if (changed) {
+    seats.classList.add("just-changed");
+    setTimeout(() => seats.classList.remove("just-changed"), 600);
   }
 
   const text = seats.querySelector(".seats-text");

@@ -10,9 +10,31 @@
         {{ rides|length }} upcoming ride{{ "" if rides|length == 1 else "s" }}
       </span>
       <h1>The board</h1>
+      <p>Every ride still to leave, soonest first. Ask for a seat and the driver decides.</p>
     </div>
-    <a class="btn btn-primary btn-sm" href="{{ url_for('post_ride') }}">Post a ride</a>
+    <a class="btn btn-gold" href="{{ url_for('post_ride') }}">Post a ride</a>
   </div>
+
+  {# The very next ride out, pulled forward so the board opens on something
+     real rather than a row of filters. #}
+  {% if next_ride and not filtered %}
+    <a class="next-strip" href="{{ url_for('ride_detail', ride_id=next_ride.id) }}">
+      <div>
+        <span class="label">Next one out</span>
+        <div class="next-strip-route">
+          {{ next_ride.from_place }} → {{ next_ride.to_place }}
+        </div>
+        <span class="small" style="color: rgba(234,229,222,.7)">
+          {{ next_ride.driver.first_name }} ·
+          {{ next_ride.seats_left }} of {{ next_ride.seats_total }} seats left
+        </span>
+      </div>
+      <div style="text-align: right">
+        <span class="next-strip-when">{{ next_ride.depart_at|clock }}</span>
+        <span class="label" style="display: block">{{ next_ride.depart_at|day }}</span>
+      </div>
+    </a>
+  {% endif %}
 
   {# Both filters live in the URL, so a filtered board can be shared or
      bookmarked, and the back button behaves the way people expect. #}
@@ -21,39 +43,41 @@
            placeholder="Search a place — Jounieh, Kaslik…"
            aria-label="Search by pick-up or drop-off place" />
     <input type="date" name="date" value="{{ on_date }}" aria-label="Filter by date" />
-    <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+    <button class="btn btn-primary btn-sm" type="submit">Search</button>
     {% if filtered %}
       <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Clear</a>
     {% endif %}
   </form>
 
-  <div class="stack" id="board">
+  <div class="board-grid" id="board">
     {% for ride in rides %}
-      {% call ride_card(ride) %}
-        <span class="driver">
-          {{ avatar(ride.driver) }}
-          <span class="driver-text">
-            <span class="driver-name">{{ ride.driver.first_name }}</span>
-            <span class="driver-meta">{{ ride.driver.major }}</span>
+      <div class="reveal" style="--i: {{ loop.index0 }}">
+        {% call ride_card(ride) %}
+          <span class="driver">
+            {{ avatar(ride.driver) }}
+            <span class="driver-text">
+              <span class="driver-name">{{ ride.driver.first_name }}</span>
+              <span class="driver-meta">{{ ride.driver.major }}</span>
+            </span>
           </span>
-        </span>
-        <span class="row" style="gap: 8px">
-          {{ seat_pips(ride) }}
-          {{ badge(ride.state) }}
-        </span>
-      {% endcall %}
+          <span class="row" style="gap: 8px">
+            {{ seat_pips(ride) }}
+            {{ badge(ride.state) }}
+          </span>
+        {% endcall %}
+      </div>
     {% else %}
       {% if filtered %}
         <div class="empty">
           <h2>Nothing matches that</h2>
-          <p>Try a different place or clear the date.</p>
+          <p>Try a different place, or clear the date.</p>
           <a class="btn btn-ghost" href="{{ url_for('board') }}">Clear filters</a>
         </div>
       {% else %}
         <div class="empty">
           <h2>No rides yet — be the first to post one!</h2>
-          <p>If you're driving to campus this week, put it on the board.</p>
-          <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+          <p>If you're driving to campus this week, put your spare seats on the board.</p>
+          <a class="btn btn-gold" href="{{ url_for('post_ride') }}">Post a ride</a>
         </div>
       {% endif %}
     {% endfor %}

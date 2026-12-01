@@ -2,52 +2,62 @@
 {% block title %}Create an account · Campus Carpool{% endblock %}
 
 {% block body %}
-<main class="auth">
-  <div class="auth-hero">
-    <div class="hero-route" aria-hidden="true">
-      <div class="hero-track"></div>
-      <div class="hero-stop hero-stop-a"></div>
-      <div class="hero-stop hero-stop-b"></div>
-      <div class="hero-car"></div>
-      <div class="hero-labels">
-        <span class="label">Your street</span>
-        <span class="label">Campus</span>
-      </div>
+<section class="hero">
+  {% include "_road.html" %}
+
+  <div class="shell hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow">One account · Both seats</span>
+      <h1>Drive one day, <em>ride</em> the next.</h1>
+      <p class="hero-lede">
+        There's no separate driver account. Post a ride when you're behind the
+        wheel, ask for a seat when you're not.
+      </p>
     </div>
-    <h1>Share the drive.</h1>
-    <p>
-      One account. Post a ride when you're driving, ask for a seat when
-      you're not.
-    </p>
+
+    <div class="hero-card">
+      <h2>Create an account</h2>
+      <p class="muted small" style="margin-top: 4px">You'll fill in your profile next.</p>
+
+      <form method="post" style="margin-top: 18px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+        {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" value="{{ email }}" autocomplete="email"
+                 required placeholder="you@university.edu" />
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" autocomplete="new-password"
+                 required minlength="6" placeholder="At least 6 characters" />
+        </label>
+
+        <button class="btn btn-gold btn-block" type="submit">Create account</button>
+      </form>
+
+      <p class="hero-switch">
+        Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+      </p>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>Create an account</h2>
-    <p class="muted small" style="margin-top: 4px">You'll fill in your profile next.</p>
-
-    <form method="post" style="margin-top: 16px">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-
-      {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-
-      <label class="field">
-        <span>Email</span>
-        <input type="email" name="email" value="{{ email }}" autocomplete="email"
-               required placeholder="you@university.edu" />
-      </label>
-
-      <label class="field">
-        <span>Password</span>
-        <input type="password" name="password" autocomplete="new-password"
-               required minlength="6" placeholder="At least 6 characters" />
-      </label>
-
-      <button class="btn btn-primary btn-block" type="submit">Create account</button>
-    </form>
+  <div class="shell hero-stats">
+    <span class="stat">
+      <span class="stat-num" data-count="{{ stats.rides }}">0</span>
+      <span class="stat-label">rides posted</span>
+    </span>
+    <span class="stat">
+      <span class="stat-num" data-count="{{ stats.seats }}">0</span>
+      <span class="stat-label">seats shared</span>
+    </span>
+    <span class="stat">
+      <span class="stat-num" data-count="{{ stats.students }}">0</span>
+      <span class="stat-label">students on board</span>
+    </span>
   </div>
-
-  <p class="auth-switch">
-    Already have an account? <a href="{{ url_for('login') }}">Log in</a>
-  </p>
-</main>
+</section>
 {% endblock %}
