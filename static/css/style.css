@@ -1,52 +1,53 @@
 /* ===========================================================================
-   Campus Carpool Board — stylesheet
+   USEK Carpool Board — stylesheet
 
-   Design direction: "golden hour commute."
-   Students carpool at two moments — early morning and dusk. So the palette is
-   that hour: Yale Blue is the sky before sunrise, Goldenrod is headlights and
-   low sun on asphalt, Dust Grey is daylight, Dark Coffee is the road itself.
+   Royal blue and white, with gold kept for touches only: the two campus
+   stops, a hairline under a heading, the one button that matters on a
+   screen. Never a field of yellow.
 
    Sections
      1.  Tokens
      2.  Base + layout
-     3.  Floating pill navigation (+ burger menu)
-     4.  The hero: a road at dawn
-     5.  Cards
-     6.  Route diagram + seat pips
-     7.  Badges
-     8.  Buttons
-     9.  Forms
-     10. Board grid, tabs, requests, empty states
-     11. Toasts
-     12. Motion + reduced motion
+     3.  Navigation (translucent over the hero, solid elsewhere)
+     4.  Landing page
+     5.  Auth pages
+     6.  Cards
+     7.  Route diagram + seat pips
+     8.  Badges
+     9.  Buttons
+     10. Forms
+     11. Board grid, tabs, requests, empty states
+     12. Footer
+     13. Toasts
+     14. Motion
    =========================================================================== */
 
 /* -- 1. Tokens ------------------------------------------------------------ */
 
 :root {
-  /* The five chosen colours */
-  --navy: #0f3b59; /* Yale Blue */
-  --steel: #7d929e; /* Cool Steel */
-  --dust: #dbd4cc; /* Dust Grey */
-  --gold: #dba12c; /* Goldenrod */
-  --coffee: #3e251e; /* Dark Coffee */
+  /* Royal blue, the university's colour, in four depths */
+  --royal: #123c8c;
+  --royal-deep: #0a2559;
+  --royal-ink: #061a3f;
+  --royal-lift: #2f62c4;
+  --royal-soft: #e4ebf8;
 
-  /* Tones derived from them, so nothing is off-palette */
-  --navy-deep: #092739;
-  --navy-lift: #1b5480;
-  --navy-soft: #dce6ee;
-  --gold-deep: #b5811d;
-  --gold-soft: #f7e9cd;
-  --brick: #8f3a24; /* rejected — coffee pushed toward red */
-  --brick-soft: #f3e0d9;
-  --steel-soft: #e4e9eb;
+  /* Gold, used sparingly. Antique rather than bright, so it never reads
+     as yellow against the blue. */
+  --gold: #c9a24d;
+  --gold-deep: #8a6e2a;
+  --gold-soft: #f4edde;
 
-  --ink: #241a15; /* body text */
-  --ink-2: #4e4039;
-  --muted: #6f7f89;
-  --page: #eae5de; /* lightened dust */
-  --surface: #ffffff;
-  --line: #ddd5cb;
+  --white: #ffffff;
+  --page: #f4f6fa;
+  --ink: #10203f;
+  --ink-2: #33415e;
+  --muted: #5b6b8a;
+  --line: #dee4ef;
+
+  --wine: #9b3b3b; /* rejected */
+  --wine-soft: #f6e6e6;
+  --slate-soft: #e8ebf1; /* cancelled, past */
 
   --display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
   --body: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
@@ -55,10 +56,10 @@
   --radius: 18px;
   --radius-sm: 12px;
   --shell: 1180px;
-  --nav-h: 74px; /* height the floating pill reserves at the top */
+  --nav-h: 78px;
 
-  --shadow: 0 1px 2px rgba(36, 26, 21, 0.04), 0 14px 34px -20px rgba(36, 26, 21, 0.3);
-  --shadow-lift: 0 2px 4px rgba(36, 26, 21, 0.05), 0 26px 50px -24px rgba(15, 59, 89, 0.45);
+  --shadow: 0 1px 2px rgba(16, 32, 63, 0.04), 0 14px 34px -20px rgba(16, 32, 63, 0.3);
+  --shadow-lift: 0 2px 4px rgba(16, 32, 63, 0.06), 0 26px 50px -24px rgba(18, 60, 140, 0.4);
 }
 
 /* -- 2. Base + layout ----------------------------------------------------- */
@@ -82,7 +83,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The one width every section lines up to. */
 .shell {
   width: 100%;
   max-width: var(--shell);
@@ -90,7 +90,6 @@ body {
   padding: 0 24px;
 }
 
-/* Clears the fixed pill. */
 .page {
   width: 100%;
   max-width: var(--shell);
@@ -98,7 +97,6 @@ body {
   padding: calc(var(--nav-h) + 26px) 24px 96px;
 }
 
-/* Narrow pages: forms read better in a column. */
 .page-narrow {
   max-width: 660px;
 }
@@ -118,8 +116,8 @@ h1 {
 }
 
 h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
 h3 {
@@ -132,10 +130,9 @@ p {
 }
 
 a {
-  color: var(--navy);
+  color: var(--royal);
 }
 
-/* Mono micro-labels: times, counts, section eyebrows. */
 .label {
   display: inline-block;
   font-family: var(--mono);
@@ -204,10 +201,8 @@ a {
   border-radius: 4px;
 }
 
-/* -- 3. Floating pill navigation ------------------------------------------ */
+/* -- 3. Navigation -------------------------------------------------------- */
 
-/* Fixed, not sticky: the pill floats over the page and takes no space in
-   the flow, so the hero can own the full height of the screen. */
 .nav-wrap {
   position: fixed;
   top: 0;
@@ -218,6 +213,7 @@ a {
   pointer-events: none;
 }
 
+/* Default: a solid royal pill, for the pages with light backgrounds. */
 .nav {
   position: relative;
   display: flex;
@@ -228,11 +224,18 @@ a {
   margin: 0 auto;
   padding: 9px 9px 9px 22px;
   border-radius: 999px;
-  background: rgba(15, 59, 89, 0.9);
+  background: rgba(10, 37, 89, 0.92);
   backdrop-filter: blur(14px) saturate(140%);
-  border: 1px solid rgba(219, 212, 204, 0.14);
-  box-shadow: 0 18px 40px -24px rgba(9, 39, 57, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px -26px rgba(6, 26, 63, 0.9);
   pointer-events: auto;
+}
+
+/* Over the landing hero the pill is mostly glass. */
+.nav-over {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
 }
 
 .brand {
@@ -243,13 +246,13 @@ a {
   font-family: var(--display);
   font-weight: 700;
   font-size: 0.9375rem;
-  letter-spacing: -0.02em;
-  color: #fff;
+  letter-spacing: -0.01em;
+  color: var(--white);
   text-decoration: none;
   white-space: nowrap;
 }
 
-/* The mark repeats the route motif: hollow stop, dashed line, filled stop. */
+/* The mark is the route: a hollow stop, a dashed road, a gold arrival. */
 .brand-mark {
   position: relative;
   width: 26px;
@@ -257,7 +260,7 @@ a {
   flex: none;
   background-image: linear-gradient(
     to right,
-    var(--gold) 0 3px,
+    rgba(255, 255, 255, 0.75) 0 3px,
     transparent 3px 6px
   );
   background-size: 6px 2px;
@@ -278,8 +281,7 @@ a {
 
 .brand-mark::before {
   left: 0;
-  border: 2.5px solid var(--gold);
-  background: var(--navy);
+  border: 2.5px solid rgba(255, 255, 255, 0.85);
 }
 
 .brand-mark::after {
@@ -298,33 +300,34 @@ a {
   border-radius: 999px;
   font-size: 0.9375rem;
   font-weight: 500;
-  color: rgba(234, 229, 222, 0.78);
+  color: rgba(255, 255, 255, 0.8);
   text-decoration: none;
   white-space: nowrap;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
 .nav-menu a:hover {
-  background: rgba(219, 212, 204, 0.12);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--white);
 }
 
 .nav-menu a.is-active {
-  background: rgba(219, 212, 204, 0.16);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--white);
 }
 
+/* The one call to action. White pill, royal text — gold stays a touch. */
 .nav-menu .nav-cta {
   margin-left: 6px;
   padding: 9px 18px;
-  background: var(--gold);
-  color: var(--coffee);
+  background: var(--white);
+  color: var(--royal-deep);
   font-weight: 700;
 }
 
 .nav-menu .nav-cta:hover {
-  background: #e8ae3a;
-  color: var(--coffee);
+  background: var(--gold-soft);
+  color: var(--royal-deep);
 }
 
 .nav-logout {
@@ -336,7 +339,7 @@ a {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgba(234, 229, 222, 0.7);
+  color: rgba(255, 255, 255, 0.72);
   font-family: var(--body);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -344,8 +347,8 @@ a {
 }
 
 .nav-logout button:hover {
-  background: rgba(219, 212, 204, 0.12);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--white);
 }
 
 .nav-badge {
@@ -357,13 +360,12 @@ a {
   margin-left: 6px;
   border-radius: 999px;
   background: var(--gold);
-  color: var(--coffee);
+  color: var(--royal-ink);
   font-family: var(--mono);
   font-size: 0.6875rem;
   font-weight: 600;
 }
 
-/* Burger: hidden on desktop, shown under 900px. */
 .burger {
   display: none;
   width: 42px;
@@ -371,7 +373,7 @@ a {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgba(219, 212, 204, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   cursor: pointer;
 }
 
@@ -381,7 +383,7 @@ a {
   height: 2px;
   margin: 3.5px auto;
   border-radius: 2px;
-  background: var(--dust);
+  background: var(--white);
   transition: transform 0.22s ease, opacity 0.18s ease;
 }
 
@@ -395,29 +397,6 @@ a {
 
 .burger[aria-expanded="true"] span:nth-child(3) {
   transform: translateY(-5.5px) rotate(-45deg);
-}
-
-/* The logged-out pill has only two links, so it never needs a burger. */
-.nav-menu-public {
-  position: static !important;
-  flex-direction: row !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: none !important;
-  padding: 0 !important;
-  background: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-.nav-menu-public a {
-  width: auto !important;
-  padding: 8px 14px !important;
-  border-radius: 999px !important;
-}
-
-.nav-menu-public .nav-cta {
-  padding: 9px 18px !important;
 }
 
 @media (max-width: 900px) {
@@ -439,12 +418,11 @@ a {
     gap: 2px;
     padding: 10px;
     border-radius: 22px;
-    background: rgba(15, 59, 89, 0.97);
+    background: rgba(10, 37, 89, 0.97);
     backdrop-filter: blur(14px);
-    border: 1px solid rgba(219, 212, 204, 0.14);
-    box-shadow: 0 24px 50px -24px rgba(9, 39, 57, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 50px -24px rgba(6, 26, 63, 0.9);
 
-    /* closed state */
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
@@ -475,241 +453,39 @@ a {
   }
 }
 
-/* -- 4. The hero: a road at dawn ------------------------------------------ */
-
-.hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  /* The nav floats over the top of it, so the hero gets the whole screen. */
-  padding-top: var(--nav-h);
-  min-height: 100svh;
-  overflow: hidden;
-  color: #fff;
-  background: linear-gradient(
-    180deg,
-    var(--navy-deep) 0%,
-    var(--navy) 38%,
-    #1a4e74 58%,
-    #6a4a2c 80%,
-    var(--coffee) 100%
-  );
+/* The logged-out pill has only a couple of links, so it never collapses
+   into a burger and must stay laid out in a row at every size. */
+.nav-menu-public {
+  position: static !important;
+  flex-direction: row !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
-/* The sun sitting on the horizon. */
-.hero-sun {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  width: min(1000px, 130vw);
-  height: 420px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse at center,
-    rgba(219, 161, 44, 0.6) 0%,
-    rgba(219, 161, 44, 0.22) 38%,
-    rgba(219, 161, 44, 0) 70%
-  );
-  pointer-events: none;
+.nav-menu-public a {
+  width: auto !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  text-align: center !important;
 }
 
-/* The road.
-
-   Drawn with clip-path rather than 3D transforms, so the geometry is exact
-   at every screen size: two stacked trapezoids that both narrow to a point
-   at the horizon. The back one is slightly wider, and the sliver of it that
-   shows past the front one *is* the painted edge line — widest at your feet,
-   vanishing in the distance, exactly like a real road.
-
-   The dashes are separate elements that travel from the vanishing point to
-   the bottom of the screen, growing as they come. Staggered negative delays
-   put them on the road at different distances from the start. */
-.hero-road {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 46%;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%);
+.nav-menu-public .nav-cta {
+  margin: 0 0 0 6px !important;
+  padding: 9px 18px !important;
 }
 
-.road-edges,
-.road-fill,
-.road-dashes {
-  position: absolute;
-  inset: 0;
-}
-
-.road-edges {
-  clip-path: polygon(50% 0%, 50% 0%, 114% 100%, -14% 100%);
-  background: linear-gradient(
-    to top,
-    rgba(234, 229, 222, 0.62),
-    rgba(234, 229, 222, 0) 74%
-  );
-}
-
-/* Darker than the ground either side of it, so the carriageway reads as a
-   ribbon of asphalt rather than a change of gradient. */
-.road-fill {
-  clip-path: polygon(50% 0%, 50% 0%, 111% 100%, -11% 100%);
-  background: linear-gradient(to top, #1d120d 0%, #281810 58%, #2b1c14 100%);
-}
-
-.road-dashes {
-  clip-path: polygon(50% 0%, 50% 0%, 111% 100%, -11% 100%);
-}
-
-.road-dashes i {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 16px;
-  height: 28px;
-  margin-left: -8px;
-  border-radius: 3px;
-  background: rgba(234, 229, 222, 0.92);
-  transform-origin: 50% 0;
-  animation: drive 2.6s linear infinite;
-  animation-delay: calc(var(--i) * -0.325s);
-}
-
-/* Markers widen faster than they lengthen as they come at you — that
-   difference is most of what sells the perspective. Both keyframes use the
-   two-argument form so the browser interpolates cleanly between them. */
-@keyframes drive {
-  0% {
-    transform: translateY(0) scale(0.05, 0.05);
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(1420%) scale(2.9, 2.1);
-    opacity: 1;
+@media (max-width: 640px) {
+  .nav-menu-public a[href="#how"] {
+    display: none;
   }
 }
 
-.hero-inner {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: center;
-  gap: 36px;
-  padding-top: 40px;
-  padding-bottom: 32px;
-}
-
-.hero-copy {
-  min-width: 0;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 22px;
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-.eyebrow::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--gold);
-  box-shadow: 0 0 0 4px rgba(219, 161, 44, 0.22);
-}
-
-.hero h1 {
-  /* The cap is in ch of the headline's own size, so it breaks into three
-     strong lines instead of one word per line. */
-  max-width: 11ch;
-  font-size: clamp(2.5rem, 6.2vw, 4.6rem);
-  line-height: 0.96;
-  letter-spacing: -0.035em;
-  color: #fff;
-}
-
-.hero h1 em {
-  font-style: normal;
-  color: var(--gold);
-}
-
-.hero-lede {
-  max-width: 44ch;
-  margin-top: 22px;
-  font-size: 1.0625rem;
-  color: rgba(234, 229, 222, 0.76);
-}
-
-/* The login / sign-up card riding on top of the hero. */
-.hero-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 26px;
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.97);
-  color: var(--ink);
-  box-shadow: 0 30px 70px -30px rgba(9, 39, 57, 0.85);
-}
-
-.hero-card h2 {
-  font-size: 1.3rem;
-}
-
-/* Real numbers from the database, along the bottom. */
-.hero-stats {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 40px;
-  padding-bottom: 36px;
-}
-
-.stat {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-}
-
-.stat-num {
-  font-family: var(--display);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #fff;
-}
-
-.stat-label {
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(234, 229, 222, 0.6);
-}
-
-.hero-switch {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 0.9375rem;
-  color: var(--muted);
-}
-
-/* On a narrow phone the wordmark gives way to the brand mark alone. */
-@media (max-width: 480px) {
+@media (max-width: 420px) {
   .brand-name {
     display: none;
   }
@@ -724,22 +500,488 @@ a {
   }
 }
 
-@media (min-width: 900px) {
-  .hero-inner {
-    grid-template-columns: 1.15fr 420px;
-    gap: 60px;
-    padding-top: 10px;
-  }
+/* -- 4. Landing page ------------------------------------------------------ */
 
-  .hero-stats {
-    gap: 14px 56px;
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: calc(var(--nav-h) + 40px) 0 60px;
+  overflow: hidden;
+  text-align: center;
+  color: var(--white);
+  background: var(--royal-deep);
+}
+
+/* Depth: a pool of lighter blue behind the headline and a darker floor. */
+.hero::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: min(1300px, 150vw);
+  height: 900px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(47, 98, 196, 0.55) 0%,
+    rgba(18, 60, 140, 0.28) 42%,
+    rgba(10, 37, 89, 0) 72%
+  );
+  pointer-events: none;
+}
+
+/* A single hairline of gold travelling across the hero, far behind
+   everything — the road, reduced to one line. */
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(201, 162, 77, 0.35) 25%,
+    rgba(201, 162, 77, 0.35) 75%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.eyebrow::before,
+.eyebrow::after {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: rgba(201, 162, 77, 0.55);
+}
+
+.hero h1 {
+  max-width: 16ch;
+  font-size: clamp(2.7rem, 7vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: var(--white);
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+.hero-lede {
+  max-width: 54ch;
+  margin-top: 26px;
+  font-size: 1.0625rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 34px;
+}
+
+/* The two campuses, drawn as one road with a stop at each end.
+   This is the whole project in one picture: two destinations, live counts. */
+.campus-line {
+  position: relative;
+  width: min(620px, 100%);
+  margin: 58px auto 0;
+  padding-top: 26px;
+}
+
+.campus-track {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 26px;
+  height: 2px;
+  background-image: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.5) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 12px 2px;
+}
+
+.campus-car {
+  position: absolute;
+  top: 22px;
+  left: 12%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 0 0 5px rgba(201, 162, 77, 0.2);
+  animation: campus-run 5s cubic-bezier(0.55, 0, 0.45, 1) infinite;
+}
+
+@keyframes campus-run {
+  0%,
+  8% {
+    left: 12%;
+  }
+  50%,
+  58% {
+    left: calc(88% - 10px);
+  }
+  100% {
+    left: 12%;
   }
 }
 
-/* -- 5. Cards ------------------------------------------------------------- */
+.campus-stops {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+}
+
+.campus {
+  position: relative;
+  width: 24%;
+  text-align: center;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.campus-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: -33px auto 14px;
+  border-radius: 999px;
+  background: var(--royal-deep);
+  border: 3px solid var(--gold);
+}
+
+.campus-name {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.campus-count {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  margin-top: 3px;
+}
+
+.scroll-cue {
+  margin-top: 54px;
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+}
+
+.scroll-cue span {
+  display: block;
+  margin-top: 8px;
+  animation: nudge 2.2s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+/* --- sections below the fold --- */
+
+.section {
+  padding: 96px 0;
+}
+
+.section-dark {
+  background: var(--royal-ink);
+  color: var(--white);
+}
+
+.section-head {
+  max-width: 56ch;
+  margin-bottom: 44px;
+}
+
+.section-head h2 {
+  margin-top: 10px;
+  font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+}
+
+.section-head p {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.section-dark .section-head p {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.section-dark .label {
+  color: var(--gold);
+}
+
+/* Numbered because the content really is a sequence. */
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  counter-reset: step;
+}
+
+@media (min-width: 820px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.step {
+  position: relative;
+  padding: 28px 24px 26px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.step::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--gold-deep);
+}
+
+.step h3 {
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.step p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* The two campuses, as a pair of panels. */
+.campus-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .campus-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.campus-card {
+  position: relative;
+  padding: 34px 30px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--white);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.campus-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(201, 162, 77, 0.6);
+}
+
+.campus-card h3 {
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 10px 0 8px;
+  color: var(--white);
+}
+
+.campus-card p {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.9375rem;
+}
+
+.campus-card .big {
+  display: block;
+  margin-top: 20px;
+  font-family: var(--display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+}
+
+/* The privacy promise, given its own moment. */
+.promise {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 26px;
+  align-items: center;
+}
+
+@media (min-width: 860px) {
+  .promise {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 60px;
+  }
+}
+
+.promise-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.promise-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  font-size: 0.9375rem;
+}
+
+.promise-row.is-open {
+  background: var(--gold-soft);
+}
+
+.promise-num {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.cta-band {
+  padding: 84px 0;
+  text-align: center;
+  background: linear-gradient(120deg, var(--royal-deep), var(--royal) 60%, var(--royal-lift));
+  color: var(--white);
+}
+
+.cta-band h2 {
+  max-width: 20ch;
+  margin: 12px auto 0;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  color: var(--white);
+}
+
+.cta-band p {
+  max-width: 50ch;
+  margin: 16px auto 0;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.cta-band .row {
+  justify-content: center;
+  margin-top: 30px;
+}
+
+/* -- 5. Auth pages -------------------------------------------------------- */
+
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: calc(var(--nav-h) + 32px) 20px 60px;
+  background: var(--royal-deep);
+}
+
+.auth::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    rgba(47, 98, 196, 0.45),
+    rgba(10, 37, 89, 0) 65%
+  );
+  pointer-events: none;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 430px;
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 0 30px 70px -30px rgba(6, 26, 63, 0.8);
+}
+
+.auth-card h1 {
+  font-size: 1.7rem;
+}
+
+.auth-card .label {
+  color: var(--gold-deep);
+}
+
+.auth-switch {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+/* -- 6. Cards ------------------------------------------------------------- */
 
 .card {
-  background: var(--surface);
+  background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -775,11 +1017,10 @@ a.ride-card {
 
 a.ride-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(219, 161, 44, 0.55);
+  border-color: rgba(201, 162, 77, 0.7);
   box-shadow: var(--shadow-lift);
 }
 
-/* Hovering a card runs the dashes along its route line. */
 a.ride-card:hover .route::before {
   animation: route-flow 0.9s linear infinite;
 }
@@ -799,7 +1040,7 @@ a.ride-card:hover .route::before {
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--navy);
+  color: var(--royal);
 }
 
 .depart-date {
@@ -822,8 +1063,8 @@ a.ride-card:hover .route::before {
   height: 34px;
   flex: none;
   border-radius: 999px;
-  background: var(--navy-soft);
-  color: var(--navy);
+  background: var(--royal-soft);
+  color: var(--royal);
   display: grid;
   place-items: center;
   font-family: var(--display);
@@ -869,7 +1110,6 @@ a.ride-card:hover .route::before {
   color: var(--ink-2);
 }
 
-/* The next ride out, pinned above the board. */
 .next-strip {
   display: flex;
   align-items: center;
@@ -877,10 +1117,10 @@ a.ride-card:hover .route::before {
   gap: 20px;
   flex-wrap: wrap;
   margin-bottom: 26px;
-  padding: 20px 24px;
+  padding: 22px 26px;
   border-radius: var(--radius);
-  background: linear-gradient(110deg, var(--navy-deep), var(--navy) 65%, var(--navy-lift));
-  color: #fff;
+  background: linear-gradient(110deg, var(--royal-ink), var(--royal) 70%, var(--royal-lift));
+  color: var(--white);
   text-decoration: none;
   box-shadow: var(--shadow);
 }
@@ -891,7 +1131,7 @@ a.ride-card:hover .route::before {
 
 .next-strip-route {
   font-family: var(--display);
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-top: 4px;
@@ -904,7 +1144,7 @@ a.ride-card:hover .route::before {
   color: var(--gold);
 }
 
-/* -- 6. Route diagram + seat pips ----------------------------------------- */
+/* -- 7. Route diagram + seat pips ----------------------------------------- */
 
 .route {
   position: relative;
@@ -924,11 +1164,11 @@ a.ride-card:hover .route::before {
   width: 2px;
   background-image: linear-gradient(
     to bottom,
-    var(--steel) 0 5px,
+    var(--muted) 0 5px,
     transparent 5px 10px
   );
   background-size: 2px 10px;
-  opacity: 0.8;
+  opacity: 0.6;
 }
 
 @keyframes route-flow {
@@ -950,8 +1190,8 @@ a.ride-card:hover .route::before {
   height: 12px;
   flex: none;
   border-radius: 999px;
-  background: var(--surface);
-  border: 2.5px solid var(--navy);
+  background: var(--white);
+  border: 2.5px solid var(--royal);
   z-index: 1;
 }
 
@@ -988,14 +1228,13 @@ a.ride-card:hover .route::before {
   width: 9px;
   height: 11px;
   border-radius: 2px;
-  background: var(--gold);
+  background: var(--royal);
 }
 
 .pip-taken {
   background: var(--line);
 }
 
-/* A seat changing hands while you watch the board. */
 .seats.just-changed .pip {
   animation: pip-pulse 0.5s ease;
 }
@@ -1003,7 +1242,7 @@ a.ride-card:hover .route::before {
 @keyframes pip-pulse {
   50% {
     transform: scaleY(1.45);
-    background: var(--navy);
+    background: var(--gold);
   }
 }
 
@@ -1014,7 +1253,7 @@ a.ride-card:hover .route::before {
   color: var(--ink-2);
 }
 
-/* -- 7. Badges ------------------------------------------------------------ */
+/* -- 8. Badges ------------------------------------------------------------ */
 
 .badge {
   display: inline-flex;
@@ -1030,18 +1269,17 @@ a.ride-card:hover .route::before {
   text-transform: uppercase;
 }
 
-/* Ride availability reads in navy. */
 .badge-open {
-  background: var(--navy-soft);
-  color: var(--navy);
+  background: var(--royal-soft);
+  color: var(--royal);
 }
 
 .badge-full {
-  background: var(--navy);
-  color: #fff;
+  background: var(--royal-ink);
+  color: var(--white);
 }
 
-/* Your own request reads in gold: outlined while you wait, filled once granted. */
+/* Waiting on a decision is outlined in gold; granted is solid royal. */
 .badge-pending {
   background: transparent;
   border-color: var(--gold);
@@ -1049,22 +1287,22 @@ a.ride-card:hover .route::before {
 }
 
 .badge-accepted {
-  background: var(--gold);
-  color: var(--coffee);
+  background: var(--royal);
+  color: var(--white);
 }
 
 .badge-rejected {
-  background: var(--brick-soft);
-  color: var(--brick);
+  background: var(--wine-soft);
+  color: var(--wine);
 }
 
 .badge-cancelled,
 .badge-completed {
-  background: var(--steel-soft);
+  background: var(--slate-soft);
   color: var(--muted);
 }
 
-/* -- 8. Buttons ----------------------------------------------------------- */
+/* -- 9. Buttons ----------------------------------------------------------- */
 
 .btn {
   appearance: none;
@@ -1072,10 +1310,10 @@ a.ride-card:hover .route::before {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 13px 22px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--steel-soft);
+  background: var(--slate-soft);
   color: var(--ink);
   font-family: var(--body);
   font-size: 0.9375rem;
@@ -1083,7 +1321,7 @@ a.ride-card:hover .route::before {
   text-decoration: none;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease,
-    transform 0.18s ease;
+    transform 0.18s ease, color 0.18s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -1097,23 +1335,35 @@ a.ride-card:hover .route::before {
 }
 
 .btn-primary {
-  background: var(--navy);
-  color: #fff;
+  background: var(--royal);
+  color: var(--white);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--navy-lift);
+  background: var(--royal-lift);
 }
 
-/* Gold is reserved for the single most important action on a screen. */
-.btn-gold {
-  background: var(--gold);
-  color: var(--coffee);
+/* White on blue: the main action on any dark section. */
+.btn-light {
+  background: var(--white);
+  color: var(--royal-deep);
   font-weight: 700;
 }
 
+.btn-light:hover:not(:disabled) {
+  background: var(--gold-soft);
+}
+
+/* Gold, used once per screen at most. */
+.btn-gold {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 600;
+}
+
 .btn-gold:hover:not(:disabled) {
-  background: #e8ae3a;
+  background: rgba(201, 162, 77, 0.14);
 }
 
 .btn-ghost {
@@ -1123,21 +1373,31 @@ a.ride-card:hover .route::before {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--surface);
-  border-color: var(--steel);
+  background: var(--white);
+  border-color: var(--muted);
+}
+
+.btn-outline-light {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--white);
+}
+
+.btn-outline-light:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .btn-danger {
-  background: var(--brick-soft);
-  color: var(--brick);
+  background: var(--wine-soft);
+  color: var(--wine);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #eed2c8;
+  background: #f0d7d7;
 }
 
 .btn-sm {
-  padding: 8px 14px;
+  padding: 8px 15px;
   font-size: 0.8125rem;
 }
 
@@ -1146,11 +1406,11 @@ a.ride-card:hover .route::before {
 }
 
 .btn-wa {
-  background: var(--navy-soft);
-  color: var(--navy);
+  background: var(--royal-soft);
+  color: var(--royal);
 }
 
-/* -- 9. Forms ------------------------------------------------------------- */
+/* -- 10. Forms ------------------------------------------------------------ */
 
 .field {
   display: block;
@@ -1183,7 +1443,7 @@ textarea {
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--white);
   color: var(--ink);
   font-family: var(--body);
   font-size: 1rem;
@@ -1198,8 +1458,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(219, 161, 44, 0.22);
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(18, 60, 140, 0.16);
 }
 
 .field-pair {
@@ -1226,14 +1486,13 @@ legend {
   margin-bottom: 14px;
   padding: 11px 14px;
   border-radius: var(--radius-sm);
-  background: var(--brick-soft);
-  color: var(--brick);
+  background: var(--wine-soft);
+  color: var(--wine);
   font-size: 0.875rem;
 }
 
-/* -- 10. Board grid, tabs, requests, empty states ------------------------- */
+/* -- 11. Board grid, tabs, requests, empty states ------------------------- */
 
-/* The board becomes columns as soon as there's room. */
 .board-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
@@ -1241,7 +1500,6 @@ legend {
   align-items: start;
 }
 
-/* The ride page: details pinned left, requests scrolling on the right. */
 .ride-layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -1256,7 +1514,7 @@ legend {
 
   .ride-layout > .ride-main {
     position: sticky;
-    top: 96px;
+    top: 100px;
   }
 }
 
@@ -1264,7 +1522,7 @@ legend {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .filters input[type="search"] {
@@ -1285,12 +1543,42 @@ legend {
   }
 }
 
+/* Quick jumps to the two campuses. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.chip {
+  padding: 7px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--royal);
+  color: var(--royal);
+}
+
+.chip.is-on {
+  background: var(--royal);
+  border-color: var(--royal);
+  color: var(--white);
+}
+
 .tabs {
   display: inline-flex;
   gap: 4px;
   padding: 5px;
   margin-bottom: 22px;
-  background: rgba(125, 146, 158, 0.17);
+  background: rgba(91, 107, 138, 0.14);
   border-radius: 999px;
 }
 
@@ -1312,9 +1600,9 @@ legend {
 }
 
 .tab[aria-selected="true"] {
-  background: var(--surface);
-  color: var(--navy);
-  box-shadow: 0 1px 3px rgba(36, 26, 21, 0.14);
+  background: var(--white);
+  color: var(--royal);
+  box-shadow: 0 1px 3px rgba(16, 32, 63, 0.14);
 }
 
 .tab .nav-badge {
@@ -1324,7 +1612,7 @@ legend {
 .empty {
   padding: 56px 24px;
   text-align: center;
-  background: var(--surface);
+  background: var(--white);
   border: 1px dashed var(--line);
   border-radius: var(--radius);
   grid-column: 1 / -1;
@@ -1365,12 +1653,11 @@ legend {
   flex-wrap: wrap;
 }
 
-/* Contact details. Only ever drawn once a request is accepted. */
 .contact {
   padding: 16px;
   border-radius: var(--radius-sm);
-  background: var(--gold-soft);
-  border: 1px solid rgba(219, 161, 44, 0.45);
+  background: var(--royal-soft);
+  border: 1px solid rgba(18, 60, 140, 0.22);
 }
 
 .contact dl,
@@ -1393,7 +1680,7 @@ legend {
 }
 
 .contact dt {
-  color: var(--gold-deep);
+  color: var(--royal);
 }
 
 .contact dd,
@@ -1402,7 +1689,28 @@ legend {
   font-weight: 600;
 }
 
-/* -- 11. Toasts ----------------------------------------------------------- */
+/* -- 12. Footer ----------------------------------------------------------- */
+
+.footer {
+  padding: 40px 0;
+  background: var(--royal-ink);
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.875rem;
+}
+
+.footer .shell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.footer a {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* -- 13. Toasts ----------------------------------------------------------- */
 
 .toasts {
   position: fixed;
@@ -1421,16 +1729,16 @@ legend {
 .toast {
   padding: 12px 20px;
   border-radius: 999px;
-  background: var(--navy);
-  color: #fff;
+  background: var(--royal-ink);
+  color: var(--white);
   font-size: 0.9375rem;
   font-weight: 500;
-  box-shadow: 0 16px 40px -14px rgba(9, 39, 57, 0.7);
+  box-shadow: 0 16px 40px -14px rgba(6, 26, 63, 0.7);
   animation: toast-in 0.24s ease;
 }
 
 .toast-error {
-  background: var(--brick);
+  background: var(--wine);
 }
 
 .toast.is-leaving {
@@ -1445,9 +1753,8 @@ legend {
   }
 }
 
-/* -- 12. Motion ----------------------------------------------------------- */
+/* -- 14. Motion ----------------------------------------------------------- */
 
-/* Cards arrive as you scroll to them. Staggered by --i, set in the template. */
 .reveal {
   opacity: 0;
   transform: translateY(18px);
@@ -1465,23 +1772,17 @@ legend {
     scroll-behavior: auto;
   }
 
+  .campus-car,
+  .scroll-cue span,
   .seats.just-changed .pip,
-  a.ride-card:hover .route::before {
-    animation: none;
-  }
-
-  /* Frozen mid-animation the markers would be invisible specks, so the
-     road simply keeps its shape and loses the traffic. */
-  .road-dashes {
-    display: none;
-  }
-
+  a.ride-card:hover .route::before,
   .toast {
     animation: none;
   }
 
   a.ride-card:hover,
-  .btn:hover:not(:disabled) {
+  .btn:hover:not(:disabled),
+  .campus-card:hover {
     transform: none;
   }
 

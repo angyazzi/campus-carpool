@@ -60,7 +60,7 @@ driver = make_student("driver@uni.edu", "Maya Khoury", "Architecture", "3", "+96
 rider = make_student("rider@uni.edu", "Rami Saad", "Computer Science", "1", "+96171222222")
 outsider = make_student("other@uni.edu", "Nour Aziz", "Business", "2", "+96171333333")
 
-board = driver.get("/").get_data(as_text=True)
+board = driver.get("/board").get_data(as_text=True)
 check("driver reaches the board after profile setup", "The board" in board)
 
 print("\n=== posting a ride ===")
@@ -73,7 +73,7 @@ html = r.get_data(as_text=True)
 check("ride posted", "Jounieh" in html and "USEK, Kaslik" in html)
 check("ride shows 2 of 2 seats left", "2 of 2 seats left" in html)
 
-board = rider.get("/").get_data(as_text=True)
+board = rider.get("/board").get_data(as_text=True)
 check("ride appears on another student's board", "Jounieh" in board)
 check("board shows driver first name only", "Maya" in board and "Maya Khoury" not in board)
 
@@ -171,7 +171,7 @@ check("passenger tab shows the rejected request", "badge-rejected" in html)
 print("\n=== cancelling the ride ===")
 t = token(driver, "/ride/1")
 driver.post("/ride/1/cancel", data={"csrf_token": t}, follow_redirects=True)
-board = rider.get("/").get_data(as_text=True)
+board = rider.get("/board").get_data(as_text=True)
 # Look for the card's link, not the word "Jounieh" — that also appears in
 # the search box's placeholder text.
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)

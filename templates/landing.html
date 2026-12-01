@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}USEK Carpool Board — share the drive to Kaslik and Zahlé{% endblock %}
+
+{% block body %}
+
+{# ---------------------------------------------------------------------------
+   Hero
+   --------------------------------------------------------------------------- #}
+<section class="hero">
+  <div class="shell hero-inner">
+    <span class="eyebrow">Kaslik &amp; Zahlé · Lebanon</span>
+
+    <h1>At USEK, no one <em>drives alone</em>.</h1>
+
+    <p class="hero-lede">
+      Hundreds of students make the same journey every morning, most of them
+      with empty seats. This board puts those seats where other students can
+      find them — and leaves every decision with the driver.
+    </p>
+
+    <div class="hero-actions">
+      <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
+      <a class="btn btn-outline-light" href="{{ url_for('login') }}">I already have one</a>
+    </div>
+
+    {# The two campuses as one road with a stop at each end. The counts are
+       live, so the first thing you see is the board actually breathing. #}
+    <div class="campus-line">
+      <div class="campus-track" aria-hidden="true"></div>
+      <div class="campus-car" aria-hidden="true"></div>
+      <div class="campus-stops">
+        {% for campus in campuses %}
+          <span class="campus">
+            <span class="campus-dot" aria-hidden="true"></span>
+            <span class="campus-name">{{ campus.short }}</span>
+            <span class="campus-count">
+              {{ campus.count }} ride{{ "" if campus.count == 1 else "s" }} up
+            </span>
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <a class="scroll-cue" href="#how">How it works<span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+
+
+{# ---------------------------------------------------------------------------
+   How it works — genuinely a sequence, so genuinely numbered
+   --------------------------------------------------------------------------- #}
+<section class="section" id="how">
+  <div class="shell">
+    <div class="section-head">
+      <span class="label">How it works</span>
+      <h2>Three steps, and the driver has the last word.</h2>
+      <p>
+        No bidding, no queue, no first-come-first-served. A driver sees who is
+        asking before anyone gets a seat.
+      </p>
+    </div>
+
+    <div class="steps">
+      <div class="step reveal" style="--i: 0">
+        <h3>Someone posts a ride</h3>
+        <p>
+          A student driving to Kaslik or Zahlé says when they're leaving, where
+          from, and how many seats are going spare.
+        </p>
+      </div>
+      <div class="step reveal" style="--i: 1">
+        <h3>You ask for a seat</h3>
+        <p>
+          Send a request with a short message — where you can meet, what time
+          suits. Your request waits; it does not reserve anything.
+        </p>
+      </div>
+      <div class="step reveal" style="--i: 2">
+        <h3>The driver decides</h3>
+        <p>
+          They read your profile — name, major, year, bio — and accept or
+          decline. Only then do the two of you exchange numbers.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{# ---------------------------------------------------------------------------
+   The two campuses
+   --------------------------------------------------------------------------- #}
+<section class="section section-dark">
+  <div class="shell">
+    <div class="section-head">
+      <span class="label">Two campuses</span>
+      <h2>Kaslik and Zahlé, on one board.</h2>
+      <p>
+        Whichever campus you're heading to, the rides going your way are in the
+        same place — filtered down to your road in one tap.
+      </p>
+    </div>
+
+    <div class="campus-cards">
+      {% for campus in campuses %}
+        <a class="campus-card reveal" style="--i: {{ loop.index0 }}"
+           href="{{ url_for('signup') }}">
+          <span class="label">{{ campus.region }}</span>
+          <h3>{{ campus.name }}</h3>
+          <p>{{ campus.blurb }}</p>
+          <span class="big">{{ campus.count }}</span>
+          <p>ride{{ "" if campus.count == 1 else "s" }} on the board right now</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+{# ---------------------------------------------------------------------------
+   The privacy promise — the part worth being loud about
+   --------------------------------------------------------------------------- #}
+<section class="section">
+  <div class="shell promise">
+    <div>
+      <span class="label">Your number</span>
+      <h2 style="margin-top: 10px; font-size: clamp(1.7rem, 3.4vw, 2.4rem)">
+        Nobody gets your phone number by browsing.
+      </h2>
+      <p style="margin-top: 16px; color: var(--muted); font-size: 1.0625rem">
+        A phone number is never on the board, never on a profile, and never in
+        the page before it is allowed to be. The server checks that two students
+        are actually on the same ride through an accepted request — and if the
+        passenger later cancels, the number stops being shared again.
+      </p>
+      <div class="row" style="margin-top: 26px">
+        <a class="btn btn-primary" href="{{ url_for('signup') }}">Get started</a>
+      </div>
+    </div>
+
+    <div class="promise-visual" aria-hidden="true">
+      <div class="promise-row">
+        <span>Browsing the board</span>
+        <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
+      </div>
+      <div class="promise-row">
+        <span>Request sent, waiting</span>
+        <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
+      </div>
+      <div class="promise-row is-open">
+        <span><strong>Driver accepted you</strong></span>
+        <span class="promise-num">+961 71 541 678</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{# ---------------------------------------------------------------------------
+   Closing
+   --------------------------------------------------------------------------- #}
+<section class="cta-band">
+  <div class="shell">
+    <span class="label" style="color: var(--gold)">Free for USEK students</span>
+    <h2>There's a seat going your way tomorrow morning.</h2>
+    <p>Make an account, fill in your profile, and ask for it.</p>
+    <div class="row">
+      <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
+      <a class="btn btn-outline-light" href="{{ url_for('login') }}">Log in</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="shell">
+    <span>USEK Carpool Board · Holy Spirit University of Kaslik</span>
+    <span>A student project — not an official USEK service.</span>
+  </div>
+</footer>
+
+{% endblock %}

@@ -21,7 +21,7 @@
         <nav class="nav" aria-label="Main">
           <a class="brand" href="{{ url_for('board') }}">
             <span class="brand-mark" aria-hidden="true"></span>
-            <span class="brand-name">Campus Carpool</span>
+            <span class="brand-name">USEK Carpool</span>
           </a>
 
           <button class="burger" id="burger" type="button"
@@ -50,14 +50,19 @@
         </nav>
       </div>
     {% else %}
-      {# Logged out: the same pill, cut down to the two things you can do. #}
+      {# Logged out: the same pill, cut down to the two things you can do.
+         Over the landing hero it turns to glass. #}
       <div class="nav-wrap">
-        <nav class="nav" aria-label="Main">
-          <a class="brand" href="{{ url_for('login') }}">
+        <nav class="nav {% if request.endpoint == 'landing' %}nav-over{% endif %}"
+             aria-label="Main">
+          <a class="brand" href="{{ url_for('landing') }}">
             <span class="brand-mark" aria-hidden="true"></span>
-            <span class="brand-name">Campus Carpool</span>
+            <span class="brand-name">USEK Carpool</span>
           </a>
           <div class="nav-menu nav-menu-public">
+            {% if request.endpoint == 'landing' %}
+              <a href="#how">How it works</a>
+            {% endif %}
             <a href="{{ url_for('login') }}"
                {% if request.endpoint == 'login' %}class="is-active"{% endif %}>Log in</a>
             <a class="nav-cta" href="{{ url_for('signup') }}">Create an account</a>

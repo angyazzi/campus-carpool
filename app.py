@@ -270,22 +270,51 @@ def shared_ride_with(viewer, other):
 # ---------------------------------------------------------------------------
 
 
-def public_stats():
-    """Totals for the hero on the login and sign-up pages.
+# USEK has two campuses, and almost every ride on this board is headed to or
+# from one of them. They are named here once and used by the landing page,
+# the board's quick filters and the "post a ride" form.
+CAMPUSES = [
+    {
+        "short": "Kaslik",
+        "name": "USEK Kaslik",
+        "region": "Keserwan",
+        "match": "kaslik",
+        "blurb": "The main campus, up the hill from Jounieh.",
+    },
+    {
+        "short": "Zahlé",
+        "name": "USEK Zahlé",
+        "region": "Beqaa",
+        "match": "zahl",
+        "blurb": "The Beqaa campus, over the mountain road.",
+    },
+]
 
-    Counts only. These pages are public, so they must never show a route, a
-    name or a departure time — that would tell the world who travels where.
+
+def campus_counts(rides):
+    """How many upcoming rides touch each campus.
+
+    Matched on the place names students typed, so it keeps working whether
+    they wrote "USEK Kaslik", "Kaslik" or "USEK, Kaslik".
     """
-    return {
-        "rides": db.session.scalar(select(db.func.count(Ride.id))) or 0,
-        "seats": db.session.scalar(
-            select(db.func.count(SeatRequest.id)).where(
-                SeatRequest.status == "accepted"
-            )
+    counts = []
+    for campus in CAMPUSES:
+        hits = sum(
+            1
+            for ride in rides
+            if campus["match"] in f"{ride.from_place} {ride.to_place}".lower()
         )
-        or 0,
-        "students": db.session.scalar(select(db.func.count(User.id))) or 0,
-    }
+        counts.append({**campus, "count": hits})
+    return counts
+
+
+@app.get("/")
+def landing():
+    """The public front page. Logged-in students go straight to the board."""
+    if current_user.is_authenticated and current_user.profile_complete:
+        return redirect(url_for("board"))
+
+    return render_template("landing.html", campuses=campus_counts(upcoming_rides()))
 
 
 @app.route("/signup", methods=["GET", "POST"])
@@ -294,9 +323,7 @@ def signup():
         return redirect(url_for("board"))
 
     def page(error=None, email=""):
-        return render_template(
-            "signup.html", error=error, email=email, stats=public_stats()
-        )
+        return render_template("signup.html", error=error, email=email)
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -326,9 +353,7 @@ def login():
         return redirect(url_for("board"))
 
     def page(error=None, email=""):
-        return render_template(
-            "login.html", error=error, email=email, stats=public_stats()
-        )
+        return render_template("login.html", error=error, email=email)
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -417,10 +442,11 @@ def upcoming_rides():
     )
 
 
-@app.get("/")
+@app.get("/board")
 @profile_required
 def board():
-    rides = upcoming_rides()
+    all_upcoming = upcoming_rides()
+    rides = all_upcoming
 
     # Filters. Both are optional and both are applied here rather than in
     # the query, so the code stays readable at this size.
@@ -450,6 +476,9 @@ def board():
         filtered=bool(search or on_date),
         # The soonest ride, pulled out for the strip at the top of the board.
         next_ride=rides[0] if rides else None,
+        # Counted across everything upcoming, not just what survived the
+        # filters, so the chips always show the real totals.
+        campuses=campus_counts(all_upcoming),
     )
 
 
@@ -516,7 +545,9 @@ def post_ride():
             error = "That time has already passed. Pick a later one."
 
         if error:
-            return render_template("post.html", error=error, form=request.form)
+            return render_template(
+                "post.html", error=error, form=request.form, campuses=CAMPUSES
+            )
 
         ride = Ride(
             driver_id=current_user.id,
@@ -533,7 +564,9 @@ def post_ride():
         return redirect(url_for("ride_detail", ride_id=ride.id))
 
     today = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
-    return render_template("post.html", error=None, form={"date": today}, today=today)
+    return render_template(
+        "post.html", error=None, form={"date": today}, today=today, campuses=CAMPUSES
+    )
 
 
 # ---------------------------------------------------------------------------

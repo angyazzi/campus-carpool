@@ -1,65 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Log in · Campus Carpool{% endblock %}
+{% block title %}Log in · USEK Carpool{% endblock %}
 
 {% block body %}
-<section class="hero">
-  {% include "_road.html" %}
+<main class="auth">
+  <div class="auth-card">
+    <span class="label">Welcome back</span>
+    <h1 style="margin-top: 8px">Log in</h1>
+    <p class="muted small" style="margin-top: 6px">Use your student email.</p>
 
-  <div class="shell hero-inner">
-    <div class="hero-copy">
-      <span class="eyebrow">Share the drive · USEK</span>
-      <h1>Someone is already <em>driving</em> your way.</h1>
-      <p class="hero-lede">
-        Students post the rides they're already taking to campus. Ask for a
-        seat — the driver reads your profile and decides.
-      </p>
-    </div>
+    <form method="post" style="margin-top: 22px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
 
-    <div class="hero-card">
-      <h2>Log in</h2>
-      <p class="muted small" style="margin-top: 4px">Use your student email.</p>
+      {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
 
-      <form method="post" style="margin-top: 18px">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ email }}" autocomplete="email"
+               required placeholder="you@usek.edu.lb" />
+      </label>
 
-        {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password"
+               required placeholder="Your password" />
+      </label>
 
-        <label class="field">
-          <span>Email</span>
-          <input type="email" name="email" value="{{ email }}" autocomplete="email"
-                 required placeholder="you@university.edu" />
-        </label>
+      <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    </form>
 
-        <label class="field">
-          <span>Password</span>
-          <input type="password" name="password" autocomplete="current-password"
-                 required placeholder="Your password" />
-        </label>
-
-        <button class="btn btn-gold btn-block" type="submit">Log in</button>
-      </form>
-
-      <p class="hero-switch">
-        New here? <a href="{{ url_for('signup') }}">Create an account</a>
-      </p>
-    </div>
+    <p class="auth-switch">
+      New here? <a href="{{ url_for('signup') }}">Create an account</a>
+    </p>
   </div>
-
-  {# Real numbers, counted up on load. Aggregate only — this page is public,
-     so it never shows a route, a name or a time. #}
-  <div class="shell hero-stats">
-    <span class="stat">
-      <span class="stat-num" data-count="{{ stats.rides }}">0</span>
-      <span class="stat-label">ride{{ "" if stats.rides == 1 else "s" }} posted</span>
-    </span>
-    <span class="stat">
-      <span class="stat-num" data-count="{{ stats.seats }}">0</span>
-      <span class="stat-label">seat{{ "" if stats.seats == 1 else "s" }} shared</span>
-    </span>
-    <span class="stat">
-      <span class="stat-num" data-count="{{ stats.students }}">0</span>
-      <span class="stat-label">student{{ "" if stats.students == 1 else "s" }} on board</span>
-    </span>
-  </div>
-</section>
+</main>
 {% endblock %}

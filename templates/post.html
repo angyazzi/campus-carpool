@@ -24,8 +24,13 @@
 
     <label class="field">
       <span>To</span>
-      <input type="text" name="to_place" maxlength="60" required
-             value="{{ form.get('to_place', '') }}" placeholder="USEK, Kaslik" />
+      {# Both campuses are offered, but the field stays free text so a ride
+         heading away from campus still works. #}
+      <input type="text" name="to_place" maxlength="60" required list="campus-list"
+             value="{{ form.get('to_place', '') }}" placeholder="USEK Kaslik" />
+      <datalist id="campus-list">
+        {% for campus in campuses %}<option value="{{ campus.name }}"></option>{% endfor %}
+      </datalist>
     </label>
 
     <div class="field-pair">

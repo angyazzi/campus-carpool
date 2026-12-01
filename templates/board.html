@@ -49,6 +49,18 @@
     {% endif %}
   </form>
 
+  {# One tap to the campus you're heading to. #}
+  <div class="chips">
+    <a class="chip {% if not search %}is-on{% endif %}"
+       href="{{ url_for('board', date=on_date or None) }}">All rides</a>
+    {% for campus in campuses %}
+      <a class="chip {% if search|lower == campus.short|lower %}is-on{% endif %}"
+         href="{{ url_for('board', q=campus.short, date=on_date or None) }}">
+        {{ campus.name }} · {{ campus.count }}
+      </a>
+    {% endfor %}
+  </div>
+
   <div class="board-grid" id="board">
     {% for ride in rides %}
       <div class="reveal" style="--i: {{ loop.index0 }}">
