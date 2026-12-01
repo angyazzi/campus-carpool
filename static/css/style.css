@@ -1,0 +1,1040 @@
+/* ===========================================================================
+   Campus Carpool Board — one stylesheet for the whole site.
+
+   Sections:
+     1.  Design tokens (colours, type, spacing)
+     2.  Base + layout
+     3.  Navigation
+     4.  Cards
+     5.  The route diagram + seat pips  (the look of the project)
+     6.  Badges
+     7.  Buttons
+     8.  Forms
+     9.  Tabs, lists, empty states
+     10. Toasts
+     11. Auth page
+     12. Wider screens
+   =========================================================================== */
+
+/* -- 1. Design tokens ----------------------------------------------------- */
+
+:root {
+  --ink: #10211b;
+  --ink-2: #3c544b;
+  --muted: #6c8078;
+
+  --bg: #eef2f0;
+  --surface: #ffffff;
+  --line: #dde5e1;
+
+  --accent: #0e8f5e;
+  --accent-dark: #0a7149;
+  --accent-soft: #dcf1e6;
+
+  --warn: #8a6410;
+  --warn-soft: #faf0d8;
+
+  --danger: #b23b36;
+  --danger-soft: #fae7e5;
+
+  --grey-soft: #e7ece9;
+
+  --display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  --body: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  --shadow: 0 1px 2px rgba(16, 33, 27, 0.05),
+    0 10px 28px -16px rgba(16, 33, 27, 0.22);
+}
+
+/* -- 2. Base + layout ----------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 16px 72px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent-dark);
+}
+
+/* The small mono labels used for times, counts and section headers. */
+.label {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.page-head p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  margin-top: 4px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stack-lg {
+  gap: 20px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* -- 3. Navigation -------------------------------------------------------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(238, 242, 240, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-top {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 16px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* The brand mark repeats the route motif: a hollow stop, a dashed line,
+   a filled stop. */
+.brand-mark {
+  position: relative;
+  width: 26px;
+  height: 12px;
+  flex: none;
+  background-image: linear-gradient(
+    to right,
+    var(--accent) 0 3px,
+    transparent 3px 6px
+  );
+  background-size: 6px 2px;
+  background-position: center;
+  background-repeat: repeat-x;
+}
+
+.brand-mark::before,
+.brand-mark::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 999px;
+}
+
+.brand-mark::before {
+  left: 0;
+  border: 2.5px solid var(--accent);
+  background: var(--bg);
+}
+
+.brand-mark::after {
+  right: 0;
+  background: var(--accent);
+}
+
+.nav-links {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 10px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-links a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-links a:hover {
+  background: var(--grey-soft);
+}
+
+.nav-links a.is-active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.nav-links a.is-active .nav-badge {
+  background: #fff;
+  color: var(--ink);
+}
+
+/* -- 4. Cards ------------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* A whole ride card that links to the ride page. */
+a.ride-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.ride-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1px 2px rgba(16, 33, 27, 0.05),
+    0 16px 32px -18px rgba(16, 33, 27, 0.3);
+}
+
+.ride-card.is-past {
+  opacity: 0.6;
+}
+
+/* Departure time, set like a timetable entry. */
+.depart {
+  text-align: right;
+  flex: none;
+}
+
+.depart-time {
+  font-family: var(--mono);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  display: block;
+}
+
+.depart-date {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.driver {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.avatar-lg {
+  width: 52px;
+  height: 52px;
+  font-size: 1.25rem;
+}
+
+.driver-text {
+  min-width: 0;
+}
+
+.driver-name {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.driver-meta {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* -- 5. Route diagram + seat pips ----------------------------------------- */
+
+.route {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 2px;
+}
+
+/* The dashed line that joins the two stops. */
+.route::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 12px;
+  bottom: 12px;
+  width: 0;
+  border-left: 2px dashed var(--accent);
+  opacity: 0.45;
+}
+
+.route-stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-dot {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2.5px solid var(--accent);
+  z-index: 1;
+}
+
+.route-dot-end {
+  background: var(--accent);
+}
+
+.route-place {
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.route-lg .route-place {
+  font-size: 1.3125rem;
+}
+
+.seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.pip-taken {
+  background: var(--line);
+  opacity: 1;
+}
+
+.seats-text {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* -- 6. Badges ------------------------------------------------------------ */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.badge-open,
+.badge-accepted {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.badge-pending {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.badge-rejected {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge-full {
+  background: var(--ink);
+  color: #fff;
+}
+
+.badge-cancelled,
+.badge-completed {
+  background: var(--grey-soft);
+  color: var(--muted);
+}
+
+/* -- 7. Buttons ----------------------------------------------------------- */
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--grey-soft);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #f6d9d6;
+}
+
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 0.8125rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-wa {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+/* -- 8. Forms ------------------------------------------------------------- */
+
+.field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.field > span {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.hint {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin: 8px 0 0;
+}
+
+.field .hint {
+  margin-top: 5px;
+  margin-bottom: 0;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin: 0 0 14px;
+}
+
+legend {
+  padding: 0 6px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.form-error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+/* -- 9. Tabs, lists, empty states ----------------------------------------- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--grey-soft);
+  border-radius: 999px;
+}
+
+/* The tabs are links, not buttons, so each one has its own URL. */
+.tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(16, 33, 27, 0.12);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.filters input[type="search"] {
+  flex: 1 1 100%;
+}
+
+.filters input[type="date"] {
+  flex: 1 1 150px;
+}
+
+.filters .btn {
+  flex: 0 0 auto;
+}
+
+.empty {
+  padding: 36px 20px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.empty h2 {
+  margin-bottom: 6px;
+}
+
+.empty p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  margin-bottom: 16px;
+}
+
+.loading {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A request from a passenger, in the driver's list. */
+.request {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.request:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.request-msg {
+  margin-top: 9px;
+  padding-left: 11px;
+  border-left: 2px solid var(--accent-soft);
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.request-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The contact panel, only drawn once a request is accepted. */
+.contact {
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid #bfe5d1;
+}
+
+.contact dl,
+.contact-list {
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  font-size: 0.9375rem;
+}
+
+.contact-list dt {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  align-self: center;
+}
+
+.contact-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.contact dt {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+  align-self: center;
+}
+
+.contact dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* -- 10. Toasts ----------------------------------------------------------- */
+
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.toast {
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  box-shadow: 0 10px 30px -10px rgba(16, 33, 27, 0.5);
+  animation: toast-in 0.22s ease;
+}
+
+.toast-error {
+  background: var(--danger);
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* -- 11. Auth page -------------------------------------------------------- */
+
+.auth {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.auth-hero h1 {
+  font-size: 2.125rem;
+  margin-bottom: 10px;
+}
+
+.auth-hero p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* The hero route: a dot travels from the pick-up point to campus. */
+.hero-route {
+  position: relative;
+  height: 54px;
+  margin-bottom: 22px;
+}
+
+.hero-track {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  top: 50%;
+  height: 0;
+  border-top: 2px dashed var(--accent);
+  opacity: 0.4;
+}
+
+.hero-stop {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2.5px solid var(--accent);
+}
+
+.hero-stop-a {
+  left: 6px;
+}
+
+.hero-stop-b {
+  right: 6px;
+  background: var(--accent);
+}
+
+.hero-car {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 3px;
+  background: var(--ink);
+  animation: drive 3.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+.hero-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  display: flex;
+  justify-content: space-between;
+}
+
+@keyframes drive {
+  0%,
+  8% {
+    left: 13px;
+  }
+  72%,
+  100% {
+    left: calc(100% - 23px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-car {
+    animation: none;
+    left: calc(50% - 5px);
+  }
+
+  a.ride-card:hover {
+    transform: none;
+  }
+
+  .toast {
+    animation: none;
+  }
+}
+
+.auth-switch {
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* -- 12. Wider screens ---------------------------------------------------- */
+
+@media (min-width: 560px) {
+  .filters input[type="search"] {
+    flex: 1 1 240px;
+  }
+
+  .page {
+    padding-top: 28px;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}

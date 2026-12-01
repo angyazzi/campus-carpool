@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route, badge, seat_pips, avatar, ride_card %}
+{% block title %}Board · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <span class="label">
+        {{ rides|length }} upcoming ride{{ "" if rides|length == 1 else "s" }}
+      </span>
+      <h1>The board</h1>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('post_ride') }}">Post a ride</a>
+  </div>
+
+  {# Both filters live in the URL, so a filtered board can be shared or
+     bookmarked, and the back button behaves the way people expect. #}
+  <form class="filters" method="get" action="{{ url_for('board') }}">
+    <input type="search" name="q" value="{{ search }}"
+           placeholder="Search a place — Jounieh, Kaslik…"
+           aria-label="Search by pick-up or drop-off place" />
+    <input type="date" name="date" value="{{ on_date }}" aria-label="Filter by date" />
+    <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+    {% if filtered %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="stack" id="board">
+    {% for ride in rides %}
+      {% call ride_card(ride) %}
+        <span class="driver">
+          {{ avatar(ride.driver) }}
+          <span class="driver-text">
+            <span class="driver-name">{{ ride.driver.first_name }}</span>
+            <span class="driver-meta">{{ ride.driver.major }}</span>
+          </span>
+        </span>
+        <span class="row" style="gap: 8px">
+          {{ seat_pips(ride) }}
+          {{ badge(ride.state) }}
+        </span>
+      {% endcall %}
+    {% else %}
+      {% if filtered %}
+        <div class="empty">
+          <h2>Nothing matches that</h2>
+          <p>Try a different place or clear the date.</p>
+          <a class="btn btn-ghost" href="{{ url_for('board') }}">Clear filters</a>
+        </div>
+      {% else %}
+        <div class="empty">
+          <h2>No rides yet — be the first to post one!</h2>
+          <p>If you're driving to campus this week, put it on the board.</p>
+          <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/board.js') }}"></script>
+{% endblock %}

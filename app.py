@@ -1,0 +1,791 @@
+"""
+Campus Carpool Board — a Flask application.
+
+Students who drive post the rides they are already taking. Students who need
+a ride ask to join. The driver always decides who gets in; it is never first
+come, first served.
+
+The file is laid out in the order the site is used:
+
+    setup            app, database, login manager, CSRF
+    time helpers     everything is stored in UTC, shown in Beirut time
+    guards           who is allowed to open which page
+    accounts         sign up, log in, log out, profile
+    the board        browse rides, search, filter
+    posting a ride   the driver's form
+    one ride         request a seat / accept / reject / cancel
+    my rides         the two tabs
+    profiles         my own, and other students'
+"""
+
+import os
+import secrets
+from datetime import datetime, time, timedelta, timezone
+from functools import wraps
+from zoneinfo import ZoneInfo
+
+from flask import (
+    Flask,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from flask_login import (
+    LoginManager,
+    current_user,
+    login_required,
+    login_user,
+    logout_user,
+)
+from sqlalchemy import select
+from sqlalchemy.orm import joinedload, selectinload
+
+from models import Ride, SeatRequest, User, db, utcnow
+
+# ---------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------
+
+app = Flask(__name__)
+
+# In development a throwaway key is fine. On Render, SECRET_KEY is set for
+# real (see render.yaml) so that logins survive a restart.
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-key-not-for-production")
+
+# Render hands out a Postgres URL; with no URL we fall back to a local
+# SQLite file, so the project runs on a laptop with nothing installed.
+database_url = os.environ.get("DATABASE_URL", "sqlite:///carpool.db")
+
+# Render's connection string starts with "postgres://". SQLAlchemy wants the
+# newer spelling, plus the name of the driver we actually installed (psycopg 3).
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
+
+db.init_app(app)
+
+login_manager = LoginManager(app)
+login_manager.login_view = "login"
+login_manager.login_message = "Log in to use the board."
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))
+
+
+with app.app_context():
+    db.create_all()
+
+
+# ---------------------------------------------------------------------------
+# Cross-site request forgery protection
+#
+# Every form on the site posts a hidden token that must match the one in the
+# student's session. Without it, another website could make your browser
+# accept or reject requests on your behalf while you are logged in.
+# ---------------------------------------------------------------------------
+
+
+@app.before_request
+def csrf_protect():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+
+    if request.method == "POST":
+        sent = request.form.get("csrf_token", "")
+        if not secrets.compare_digest(sent, session["csrf_token"]):
+            abort(400, "The form expired. Go back, reload the page and try again.")
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": session.get("csrf_token", "")}
+
+
+@app.context_processor
+def inject_pending_count():
+    """How many students are waiting for my decision, for the nav badge."""
+    if not current_user.is_authenticated:
+        return {"pending_count": 0}
+
+    count = db.session.scalar(
+        select(db.func.count(SeatRequest.id))
+        .join(Ride)
+        .where(Ride.driver_id == current_user.id, SeatRequest.status == "pending")
+    )
+    return {"pending_count": count or 0}
+
+
+# ---------------------------------------------------------------------------
+# Time
+#
+# The database holds UTC. Students think in Beirut time. These two functions
+# are the only places that convert, and the Jinja filters below use them.
+# ---------------------------------------------------------------------------
+
+LOCAL_TZ = ZoneInfo("Asia/Beirut")
+
+
+def to_local(dt):
+    """A stored UTC time -> Beirut time, for showing on a page."""
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc).astimezone(LOCAL_TZ)
+
+
+def from_local(naive_local):
+    """A time typed into a form (Beirut) -> UTC, for storing."""
+    return (
+        naive_local.replace(tzinfo=LOCAL_TZ)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
+
+
+@app.template_filter("clock")
+def clock_filter(dt):
+    """17:40"""
+    local = to_local(dt)
+    return local.strftime("%H:%M") if local else "—"
+
+
+@app.template_filter("day")
+def day_filter(dt):
+    """Today / Tomorrow / Wed 3 Dec"""
+    local = to_local(dt)
+    if not local:
+        return "—"
+    today = datetime.now(LOCAL_TZ).date()
+    if local.date() == today:
+        return "Today"
+    if local.date() == today + timedelta(days=1):
+        return "Tomorrow"
+    return local.strftime("%a %-d %b")
+
+
+@app.template_filter("whatsapp")
+def whatsapp_filter(phone):
+    """A phone number -> a wa.me link."""
+    digits = "".join(c for c in (phone or "") if c.isdigit())
+    return f"https://wa.me/{digits}" if digits else ""
+
+
+# ---------------------------------------------------------------------------
+# Guards
+# ---------------------------------------------------------------------------
+
+
+def profile_required(view):
+    """Pages that need a finished profile.
+
+    A student who has signed up but not filled in their details is sent to
+    the profile form first — drivers decide based on profiles, so an empty
+    one would make the whole board useless.
+    """
+
+    @wraps(view)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if not current_user.profile_complete:
+            return redirect(url_for("profile_setup"))
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
+def can_see_phone(viewer, other):
+    """Is this student allowed to see that student's phone number?
+
+    Only if the two of them are on the same ride through a request that was
+    accepted — either direction. This is the one check that lets a phone
+    number reach a page, and it runs on the server, so there is no way to
+    get the number out of the site without a real accepted request.
+    """
+    if viewer is None or other is None:
+        return False
+    if viewer.id == other.id:
+        return True
+
+    # They drive, I was accepted as a passenger.
+    as_passenger = db.session.scalar(
+        select(SeatRequest)
+        .join(Ride)
+        .where(
+            SeatRequest.passenger_id == viewer.id,
+            SeatRequest.status == "accepted",
+            Ride.driver_id == other.id,
+        )
+        .limit(1)
+    )
+    if as_passenger:
+        return True
+
+    # I drive, I accepted them as a passenger.
+    as_driver = db.session.scalar(
+        select(SeatRequest)
+        .join(Ride)
+        .where(
+            SeatRequest.passenger_id == other.id,
+            SeatRequest.status == "accepted",
+            Ride.driver_id == viewer.id,
+        )
+        .limit(1)
+    )
+    return bool(as_driver)
+
+
+def shared_ride_with(viewer, other):
+    """The accepted ride that connects two students, for linking to it."""
+    row = db.session.scalar(
+        select(SeatRequest)
+        .join(Ride)
+        .where(
+            SeatRequest.status == "accepted",
+            db.or_(
+                db.and_(
+                    SeatRequest.passenger_id == viewer.id, Ride.driver_id == other.id
+                ),
+                db.and_(
+                    SeatRequest.passenger_id == other.id, Ride.driver_id == viewer.id
+                ),
+            ),
+        )
+        .limit(1)
+    )
+    return row.ride if row else None
+
+
+# ---------------------------------------------------------------------------
+# Accounts
+# ---------------------------------------------------------------------------
+
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if current_user.is_authenticated:
+        return redirect(url_for("board"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not email or "@" not in email:
+            return render_template(
+                "signup.html", error="That email address doesn't look right.", email=email
+            )
+        if len(password) < 6:
+            return render_template(
+                "signup.html", error="Use a password of at least 6 characters.", email=email
+            )
+        if db.session.scalar(select(User).where(User.email == email)):
+            return render_template(
+                "signup.html",
+                error="That email already has an account. Log in instead.",
+                email=email,
+            )
+
+        user = User(email=email)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+
+        login_user(user)
+        return redirect(url_for("profile_setup"))
+
+    return render_template("signup.html", error=None, email="")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("board"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        user = db.session.scalar(select(User).where(User.email == email))
+        if user is None or not user.check_password(password):
+            # Deliberately vague: it must not reveal which emails exist.
+            return render_template(
+                "login.html", error="Wrong email or password.", email=email
+            )
+
+        login_user(user)
+        if not user.profile_complete:
+            return redirect(url_for("profile_setup"))
+        return redirect(url_for("board"))
+
+    return render_template("login.html", error=None, email="")
+
+
+@app.post("/logout")
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for("login"))
+
+
+@app.route("/profile/setup", methods=["GET", "POST"])
+@login_required
+def profile_setup():
+    """The one-time form after signing up."""
+    if current_user.profile_complete:
+        return redirect(url_for("board"))
+
+    if request.method == "POST":
+        error = save_profile_from_form(current_user)
+        if error:
+            return render_template("profile_setup.html", error=error, user=current_user)
+        db.session.commit()
+        flash("Profile saved!", "ok")
+        return redirect(url_for("board"))
+
+    return render_template("profile_setup.html", error=None, user=current_user)
+
+
+def save_profile_from_form(user):
+    """Shared by the setup form and the edit form. Returns an error, or None."""
+    full_name = request.form.get("full_name", "").strip()
+    major = request.form.get("major", "").strip()
+    year = request.form.get("year", "").strip()
+    phone = request.form.get("phone", "").strip()
+
+    if not full_name:
+        return "Enter your full name."
+    if not major:
+        return "Enter your major."
+    if year not in {"1", "2", "3", "4", "5"}:
+        return "Pick your year."
+    if len(phone) < 6:
+        return "Enter a phone number the driver can reach you on."
+
+    user.full_name = full_name[:60]
+    user.major = major[:50]
+    user.year = year
+    user.phone = phone[:25]
+    user.bio = request.form.get("bio", "").strip()[:200]
+    user.car_model = request.form.get("car_model", "").strip()[:40]
+    user.car_color = request.form.get("car_color", "").strip()[:20]
+    return None
+
+
+# ---------------------------------------------------------------------------
+# The board
+# ---------------------------------------------------------------------------
+
+
+def upcoming_rides():
+    """Every ride that hasn't left yet and hasn't been called off,
+    soonest first. Loaded with their requests so counting the seats
+    doesn't fire one query per card."""
+    return list(
+        db.session.scalars(
+            select(Ride)
+            .where(Ride.depart_at > utcnow(), Ride.status != "cancelled")
+            .order_by(Ride.depart_at)
+            .options(selectinload(Ride.requests), joinedload(Ride.driver))
+        )
+    )
+
+
+@app.get("/")
+@profile_required
+def board():
+    rides = upcoming_rides()
+
+    # Filters. Both are optional and both are applied here rather than in
+    # the query, so the code stays readable at this size.
+    search = request.args.get("q", "").strip()
+    on_date = request.args.get("date", "").strip()
+
+    if search:
+        needle = search.lower()
+        rides = [
+            r
+            for r in rides
+            if needle in r.from_place.lower() or needle in r.to_place.lower()
+        ]
+
+    if on_date:
+        try:
+            wanted = datetime.strptime(on_date, "%Y-%m-%d").date()
+            rides = [r for r in rides if to_local(r.depart_at).date() == wanted]
+        except ValueError:
+            on_date = ""
+
+    return render_template(
+        "board.html", rides=rides, search=search, on_date=on_date, filtered=bool(search or on_date)
+    )
+
+
+@app.get("/api/rides")
+@profile_required
+def api_rides():
+    """Seat counts for every upcoming ride.
+
+    The board asks for this every few seconds, so when a driver accepts
+    somebody the seat count changes on everyone's screen without them
+    having to reload the page.
+    """
+    return jsonify(
+        [
+            {
+                "id": ride.id,
+                "seats_total": ride.seats_total,
+                "seats_taken": ride.seats_taken,
+                "seats_left": ride.seats_left,
+                "state": ride.state,
+            }
+            for ride in upcoming_rides()
+        ]
+    )
+
+
+# ---------------------------------------------------------------------------
+# Posting a ride
+# ---------------------------------------------------------------------------
+
+
+@app.route("/post", methods=["GET", "POST"])
+@profile_required
+def post_ride():
+    if request.method == "POST":
+        from_place = request.form.get("from_place", "").strip()
+        to_place = request.form.get("to_place", "").strip()
+        date_text = request.form.get("date", "")
+        time_text = request.form.get("time", "")
+        note = request.form.get("note", "").strip()[:200]
+
+        try:
+            seats_total = int(request.form.get("seats", "0"))
+        except ValueError:
+            seats_total = 0
+
+        error = None
+        depart_at = None
+
+        if not from_place or not to_place:
+            error = "Fill in where the ride starts and where it ends."
+        elif not 1 <= seats_total <= 6:
+            error = "Offer between 1 and 6 seats."
+        else:
+            try:
+                naive_local = datetime.strptime(
+                    f"{date_text} {time_text}", "%Y-%m-%d %H:%M"
+                )
+                depart_at = from_local(naive_local)
+            except ValueError:
+                error = "Pick a date and a departure time."
+
+        if error is None and depart_at <= utcnow():
+            error = "That time has already passed. Pick a later one."
+
+        if error:
+            return render_template("post.html", error=error, form=request.form)
+
+        ride = Ride(
+            driver_id=current_user.id,
+            from_place=from_place[:60],
+            to_place=to_place[:60],
+            depart_at=depart_at,
+            seats_total=seats_total,
+            note=note,
+        )
+        db.session.add(ride)
+        db.session.commit()
+
+        flash("Ride posted!", "ok")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    today = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
+    return render_template("post.html", error=None, form={"date": today}, today=today)
+
+
+# ---------------------------------------------------------------------------
+# One ride: requesting, accepting, rejecting, cancelling
+# ---------------------------------------------------------------------------
+
+
+def get_ride_or_404(ride_id):
+    ride = db.session.get(Ride, ride_id)
+    if ride is None:
+        abort(404)
+    return ride
+
+
+@app.get("/ride/<int:ride_id>")
+@profile_required
+def ride_detail(ride_id):
+    ride = get_ride_or_404(ride_id)
+    i_am_driver = ride.driver_id == current_user.id
+    my_request = ride.request_from(current_user)
+
+    # Phone numbers are attached here, by the server, and only for people
+    # who are actually on this ride together.
+    driver_phone = None
+    passenger_phones = {}
+
+    if i_am_driver:
+        for seat_request in ride.accepted_requests():
+            passenger_phones[seat_request.id] = seat_request.passenger.phone
+    elif my_request is not None and my_request.status == "accepted":
+        driver_phone = ride.driver.phone
+
+    return render_template(
+        "ride.html",
+        ride=ride,
+        i_am_driver=i_am_driver,
+        my_request=my_request,
+        driver_phone=driver_phone,
+        passenger_phones=passenger_phones,
+    )
+
+
+@app.post("/ride/<int:ride_id>/request")
+@profile_required
+def request_seat(ride_id):
+    ride = get_ride_or_404(ride_id)
+
+    if ride.driver_id == current_user.id:
+        flash("You can't request a seat on your own ride.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    if not ride.accepts_requests:
+        flash("This ride isn't taking requests any more.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    existing = ride.request_from(current_user)
+    message = request.form.get("message", "").strip()[:200]
+
+    if existing is None:
+        db.session.add(
+            SeatRequest(
+                ride_id=ride.id,
+                passenger_id=current_user.id,
+                message=message,
+                status="pending",
+            )
+        )
+    elif existing.status == "cancelled":
+        # Asking again after changing their mind is allowed. Asking again
+        # after being rejected is not — that request keeps its status.
+        existing.status = "pending"
+        existing.message = message
+        existing.created_at = utcnow()
+        existing.decided_at = None
+    else:
+        flash("You've already asked for a seat on this ride.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    db.session.commit()
+    flash("Request sent!", "ok")
+    return redirect(url_for("ride_detail", ride_id=ride.id))
+
+
+@app.post("/request/<int:request_id>/accept")
+@profile_required
+def accept_request(request_id):
+    """The heart of the project: the driver gives one student a seat.
+
+    The ride row is locked for the length of the transaction, so two taps
+    arriving at the same moment can't both be given the last seat — the
+    second one re-counts the seats, finds none left, and is refused.
+    """
+    seat_request = db.session.get(SeatRequest, request_id)
+    if seat_request is None:
+        abort(404)
+
+    ride = db.session.scalars(
+        select(Ride).where(Ride.id == seat_request.ride_id).with_for_update()
+    ).one()
+
+    if ride.driver_id != current_user.id:
+        abort(403)
+
+    if seat_request.status != "pending":
+        flash("That request was already decided.", "error")
+    elif ride.status == "cancelled":
+        flash("This ride is cancelled.", "error")
+    elif ride.has_departed:
+        flash("This ride has already left.", "error")
+    elif ride.is_full:
+        flash("The ride is already full.", "error")
+    else:
+        seat_request.status = "accepted"
+        seat_request.decided_at = utcnow()
+        db.session.commit()
+        flash("Passenger accepted", "ok")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    db.session.rollback()
+    return redirect(url_for("ride_detail", ride_id=ride.id))
+
+
+@app.post("/request/<int:request_id>/reject")
+@profile_required
+def reject_request(request_id):
+    """Rejecting needs no reason — it keeps things simple and polite."""
+    seat_request = db.session.get(SeatRequest, request_id)
+    if seat_request is None:
+        abort(404)
+    if seat_request.ride.driver_id != current_user.id:
+        abort(403)
+
+    if seat_request.status != "pending":
+        flash("That request was already decided.", "error")
+    else:
+        seat_request.status = "rejected"
+        seat_request.decided_at = utcnow()
+        db.session.commit()
+        flash("Request rejected", "ok")
+
+    return redirect(url_for("ride_detail", ride_id=seat_request.ride_id))
+
+
+@app.post("/request/<int:request_id>/cancel")
+@profile_required
+def cancel_request(request_id):
+    """The passenger backs out. If they had a seat, it opens up again."""
+    seat_request = db.session.get(SeatRequest, request_id)
+    if seat_request is None:
+        abort(404)
+    if seat_request.passenger_id != current_user.id:
+        abort(403)
+
+    if seat_request.status in ("pending", "accepted"):
+        seat_request.status = "cancelled"
+        seat_request.decided_at = utcnow()
+        db.session.commit()
+        flash("Request cancelled", "ok")
+
+    return redirect(url_for("ride_detail", ride_id=seat_request.ride_id))
+
+
+@app.post("/ride/<int:ride_id>/cancel")
+@profile_required
+def cancel_ride(ride_id):
+    ride = get_ride_or_404(ride_id)
+    if ride.driver_id != current_user.id:
+        abort(403)
+
+    ride.status = "cancelled"
+    db.session.commit()
+    flash("Ride cancelled", "ok")
+    return redirect(url_for("ride_detail", ride_id=ride.id))
+
+
+# ---------------------------------------------------------------------------
+# My rides
+# ---------------------------------------------------------------------------
+
+
+@app.get("/my-rides")
+@profile_required
+def my_rides():
+    as_driver = list(
+        db.session.scalars(
+            select(Ride)
+            .where(Ride.driver_id == current_user.id)
+            .order_by(Ride.depart_at.desc())
+            .options(selectinload(Ride.requests))
+        )
+    )
+
+    as_passenger = list(
+        db.session.scalars(
+            select(SeatRequest)
+            .where(SeatRequest.passenger_id == current_user.id)
+            .order_by(SeatRequest.created_at.desc())
+            .options(joinedload(SeatRequest.ride).selectinload(Ride.requests))
+        )
+    )
+
+    tab = request.args.get("tab", "driver")
+    if tab not in ("driver", "passenger"):
+        tab = "driver"
+
+    return render_template(
+        "my_rides.html", as_driver=as_driver, as_passenger=as_passenger, tab=tab
+    )
+
+
+# ---------------------------------------------------------------------------
+# Profiles
+# ---------------------------------------------------------------------------
+
+
+@app.get("/profile")
+@profile_required
+def my_profile():
+    return render_template("profile.html", person=current_user, is_me=True, phone=current_user.phone, shared_ride=None)
+
+
+@app.route("/profile/edit", methods=["GET", "POST"])
+@profile_required
+def edit_profile():
+    if request.method == "POST":
+        error = save_profile_from_form(current_user)
+        if error:
+            return render_template("profile_edit.html", error=error, user=current_user)
+        db.session.commit()
+        flash("Profile updated", "ok")
+        return redirect(url_for("my_profile"))
+
+    return render_template("profile_edit.html", error=None, user=current_user)
+
+
+@app.get("/user/<int:user_id>")
+@profile_required
+def view_profile(user_id):
+    if user_id == current_user.id:
+        return redirect(url_for("my_profile"))
+
+    person = db.session.get(User, user_id)
+    if person is None:
+        abort(404)
+
+    # The phone number is only put into the page if the two students are
+    # genuinely on a ride together.
+    allowed = can_see_phone(current_user, person)
+    return render_template(
+        "profile.html",
+        person=person,
+        is_me=False,
+        phone=person.phone if allowed else None,
+        shared_ride=shared_ride_with(current_user, person) if allowed else None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Errors
+# ---------------------------------------------------------------------------
+
+
+@app.errorhandler(403)
+def forbidden(_error):
+    return render_template("error.html", code=403, message="That isn't yours to do."), 403
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return render_template("error.html", code=404, message="That page doesn't exist."), 404
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    return render_template("error.html", code=400, message=str(error.description)), 400
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=8010)

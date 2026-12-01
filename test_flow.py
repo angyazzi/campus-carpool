@@ -1,0 +1,192 @@
+"""
+End-to-end test of the whole carpool flow.
+
+Run it with:    python test_flow.py
+
+It uses Flask's built-in test client and a throwaway SQLite database, so it
+touches nothing real — your own data is left alone and no server has to be
+running. It walks through the same steps a person would: three students sign
+up, one posts a ride, the others ask for seats, the driver accepts and
+rejects, somebody gives up a seat.
+
+The checks worth knowing about are the privacy ones: a phone number must not
+appear in a page before the request is accepted, and must disappear again if
+the passenger cancels.
+"""
+
+import os, re, sys, tempfile
+
+tmp = tempfile.mkdtemp()
+os.environ["DATABASE_URL"] = f"sqlite:///{tmp}/test.db"
+os.environ["SECRET_KEY"] = "test-key"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from app import app  # noqa: E402
+
+app.config["TESTING"] = True
+
+failures = []
+
+
+def check(label, condition, detail=""):
+    status = "PASS" if condition else "FAIL"
+    print(f"[{status}] {label}" + (f"  -- {detail}" if detail and not condition else ""))
+    if not condition:
+        failures.append(label)
+
+
+def token(client, url="/login"):
+    html = client.get(url).get_data(as_text=True)
+    m = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    return m.group(1) if m else ""
+
+
+def make_student(email, name, major, year, phone, car=""):
+    c = app.test_client()
+    t = token(c, "/signup")
+    r = c.post("/signup", data={"csrf_token": t, "email": email, "password": "secret123"},
+               follow_redirects=True)
+    assert r.status_code == 200, r.status_code
+    t = token(c, "/profile/setup")
+    c.post("/profile/setup", data={
+        "csrf_token": t, "full_name": name, "major": major, "year": year,
+        "phone": phone, "bio": "Test rider", "car_model": car, "car_color": "White" if car else "",
+    }, follow_redirects=True)
+    return c
+
+
+print("=== accounts ===")
+driver = make_student("driver@uni.edu", "Maya Khoury", "Architecture", "3", "+96171111111", "Kia Picanto")
+rider = make_student("rider@uni.edu", "Rami Saad", "Computer Science", "1", "+96171222222")
+outsider = make_student("other@uni.edu", "Nour Aziz", "Business", "2", "+96171333333")
+
+board = driver.get("/").get_data(as_text=True)
+check("driver reaches the board after profile setup", "The board" in board)
+
+print("\n=== posting a ride ===")
+t = token(driver, "/post")
+r = driver.post("/post", data={
+    "csrf_token": t, "from_place": "Jounieh", "to_place": "USEK, Kaslik",
+    "date": "2027-06-01", "time": "07:40", "seats": "2", "note": "No smoking",
+}, follow_redirects=True)
+html = r.get_data(as_text=True)
+check("ride posted", "Jounieh" in html and "USEK, Kaslik" in html)
+check("ride shows 2 of 2 seats left", "2 of 2 seats left" in html)
+
+board = rider.get("/").get_data(as_text=True)
+check("ride appears on another student's board", "Jounieh" in board)
+check("board shows driver first name only", "Maya" in board and "Maya Khoury" not in board)
+
+print("\n=== privacy before acceptance ===")
+prof = rider.get("/user/1").get_data(as_text=True)
+check("driver phone hidden from stranger", "+96171111111" not in prof)
+check("stranger sees the explanation instead", "once a seat request is accepted" in prof)
+
+print("\n=== requesting a seat ===")
+t = token(rider, "/ride/1")
+r = rider.post("/ride/1/request", data={"csrf_token": t, "message": "At the bridge"},
+               follow_redirects=True)
+html = r.get_data(as_text=True)
+check("request sent", "Request sent!" in html)
+check("request shows as pending", "Waiting for the driver" in html)
+
+html = rider.get("/ride/1").get_data(as_text=True)
+check("passenger still cannot see driver phone while pending", "+96171111111" not in html)
+
+html = driver.get("/ride/1").get_data(as_text=True)
+check("driver sees the pending request", "Rami Saad" in html and "1 pending request" in html)
+check("driver sees the message", "At the bridge" in html)
+check("driver cannot see passenger phone while pending", "+96171222222" not in html)
+
+t = token(rider, "/ride/1")
+r = rider.post("/ride/1/request", data={"csrf_token": t, "message": "again"}, follow_redirects=True)
+check("second request for same ride refused", "already asked" in r.get_data(as_text=True))
+
+print("\n=== only the driver decides ===")
+t = token(outsider, "/ride/1")
+r = outsider.post("/request/1/accept", data={"csrf_token": t})
+check("a stranger cannot accept a request", r.status_code == 403, f"got {r.status_code}")
+t = token(rider, "/ride/1")
+r = rider.post("/request/1/accept", data={"csrf_token": t})
+check("the passenger cannot accept themselves", r.status_code == 403, f"got {r.status_code}")
+
+r = rider.post("/request/1/accept", data={"csrf_token": "wrong-token"})
+check("a form without a valid CSRF token is rejected", r.status_code == 400, f"got {r.status_code}")
+
+print("\n=== accepting ===")
+t = token(driver, "/ride/1")
+r = driver.post("/request/1/accept", data={"csrf_token": t}, follow_redirects=True)
+html = r.get_data(as_text=True)
+check("driver sees confirmation", "Passenger accepted" in html)
+check("seat count drops to 1 of 2", "1 of 2 seats left" in html)
+check("driver now sees passenger phone", "+96171222222" in html)
+
+html = rider.get("/ride/1").get_data(as_text=True)
+check("passenger now sees driver phone", "+96171111111" in html)
+check("passenger sees the car", "Kia Picanto" in html)
+
+prof = rider.get("/user/1").get_data(as_text=True)
+check("phone now shows on the driver's profile too", "+96171111111" in prof)
+
+prof = outsider.get("/user/1").get_data(as_text=True)
+check("an unrelated student still cannot see the phone", "+96171111111" not in prof)
+
+print("\n=== filling up and reopening ===")
+t = token(outsider, "/ride/1")
+outsider.post("/ride/1/request", data={"csrf_token": t, "message": ""}, follow_redirects=True)
+t = token(driver, "/ride/1")
+driver.post("/request/2/accept", data={"csrf_token": t}, follow_redirects=True)
+html = driver.get("/ride/1").get_data(as_text=True)
+check("ride is now full", "badge-full" in html and "0 of 2 seats left" in html)
+
+api = rider.get("/api/rides").get_json()
+check("api reports the ride as full", api and api[0]["state"] == "full" and api[0]["seats_left"] == 0, str(api))
+
+t = token(rider, "/ride/1")
+r = rider.post("/request/1/cancel", data={"csrf_token": t}, follow_redirects=True)
+check("passenger can give up their seat", "Request cancelled" in r.get_data(as_text=True))
+html = driver.get("/ride/1").get_data(as_text=True)
+check("seat is free again", "1 of 2 seats left" in html)
+check("ride is no longer full", "badge-full" not in html)
+
+html = rider.get("/ride/1").get_data(as_text=True)
+check("passenger loses access to the phone after cancelling", "+96171111111" not in html)
+check("passenger may ask again after cancelling", "Ask for a seat" in html)
+
+print("\n=== rejecting ===")
+t = token(rider, "/ride/1")
+rider.post("/ride/1/request", data={"csrf_token": t, "message": "please"}, follow_redirects=True)
+t = token(driver, "/ride/1")
+driver.post("/request/1/reject", data={"csrf_token": t}, follow_redirects=True)
+html = rider.get("/ride/1").get_data(as_text=True)
+check("rejected passenger is told", "Not this time" in html)
+check("rejected passenger cannot ask again", "Ask for a seat" not in html)
+
+print("\n=== my rides ===")
+html = driver.get("/my-rides?tab=driver").get_data(as_text=True)
+check("driver tab lists the ride", "Jounieh" in html)
+html = rider.get("/my-rides?tab=passenger").get_data(as_text=True)
+check("passenger tab shows the rejected request", "badge-rejected" in html)
+
+print("\n=== cancelling the ride ===")
+t = token(driver, "/ride/1")
+driver.post("/ride/1/cancel", data={"csrf_token": t}, follow_redirects=True)
+board = rider.get("/").get_data(as_text=True)
+# Look for the card's link, not the word "Jounieh" — that also appears in
+# the search box's placeholder text.
+check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
+check("empty board shows its empty state", "be the first to post one" in board)
+
+print("\n=== past rides ===")
+t = token(driver, "/post")
+r = driver.post("/post", data={
+    "csrf_token": t, "from_place": "Byblos", "to_place": "USEK",
+    "date": "2020-01-01", "time": "08:00", "seats": "1", "note": "",
+}, follow_redirects=True)
+check("a departure time in the past is refused", "already passed" in r.get_data(as_text=True))
+
+print("\n" + "=" * 50)
+if failures:
+    print(f"{len(failures)} FAILED: " + ", ".join(failures))
+    sys.exit(1)
+print("All checks passed.")

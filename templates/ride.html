@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route, badge, seat_pips, avatar %}
+{% block title %}{{ ride.from_place }} → {{ ride.to_place }} · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page stack stack-lg">
+
+  {# ---------------------------------------------------------------------
+     The ride itself
+     --------------------------------------------------------------------- #}
+  <div class="card">
+    <div class="card-head">
+      {{ route(ride.from_place, ride.to_place, large=true) }}
+      {{ badge(ride.state) }}
+    </div>
+
+    <div class="spread" style="margin-bottom: 4px">
+      <div>
+        <span class="depart-time">{{ ride.depart_at|clock }}</span>
+        <span class="depart-date" style="display: block">{{ ride.depart_at|day }}</span>
+      </div>
+      {{ seat_pips(ride) }}
+    </div>
+
+    {% if ride.note %}<div class="note">{{ ride.note }}</div>{% endif %}
+
+    <div class="card-foot">
+      <a class="driver" style="color: inherit; text-decoration: none"
+         href="{{ url_for('view_profile', user_id=ride.driver.id) }}">
+        {{ avatar(ride.driver) }}
+        <span class="driver-text">
+          <span class="driver-name">
+            {{ ride.driver.full_name }}{% if i_am_driver %} (you){% endif %}
+          </span>
+          <span class="driver-meta">{{ ride.driver.studies }} · Driving</span>
+        </span>
+      </a>
+
+      {% if i_am_driver and ride.state in ('open', 'full') %}
+        <form method="post" action="{{ url_for('cancel_ride', ride_id=ride.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button class="btn btn-danger btn-sm" type="submit"
+                  data-confirm="Cancel this ride?">Cancel ride</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+
+  {# ---------------------------------------------------------------------
+     The driver's side: everyone who asked to join
+     --------------------------------------------------------------------- #}
+  {% if i_am_driver %}
+
+    {% set pending = ride.pending_requests() %}
+    {% set accepted = ride.accepted_requests() %}
+    {% set closed = ride.closed_requests() %}
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom: 10px">
+        <div>
+          <span class="label">Waiting for you</span>
+          <h2>{{ pending|length }} pending request{{ "" if pending|length == 1 else "s" }}</h2>
+        </div>
+      </div>
+
+      {% if ride.state == 'full' and pending %}
+        <div class="note">
+          The ride is full. These students stay on the list — accept one only
+          if a seat opens up again.
+        </div>
+      {% elif ride.state == 'cancelled' %}
+        <div class="note">This ride is cancelled, so no one else can be accepted.</div>
+      {% elif ride.state == 'completed' %}
+        <div class="note">This ride has already left.</div>
+      {% endif %}
+
+      <div style="margin-top: {{ '14px' if pending else '0' }}">
+        {% for seat_request in pending %}
+          <div class="request">
+            <div class="spread">
+              <span class="driver">
+                {{ avatar(seat_request.passenger) }}
+                <span class="driver-text">
+                  <span class="driver-name">{{ seat_request.passenger.full_name }}</span>
+                  <span class="driver-meta">{{ seat_request.passenger.studies }}</span>
+                </span>
+              </span>
+              {{ badge(seat_request.status) }}
+            </div>
+
+            {% if seat_request.message %}
+              <p class="request-msg">{{ seat_request.message }}</p>
+            {% endif %}
+
+            <div class="request-actions">
+              <a class="btn btn-ghost btn-sm"
+                 href="{{ url_for('view_profile', user_id=seat_request.passenger.id) }}">View profile</a>
+
+              {% if ride.state == 'open' %}
+                <form method="post" action="{{ url_for('accept_request', request_id=seat_request.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button class="btn btn-primary btn-sm" type="submit">Accept</button>
+                </form>
+              {% endif %}
+
+              {% if ride.state in ('open', 'full') %}
+                <form method="post" action="{{ url_for('reject_request', request_id=seat_request.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button class="btn btn-danger btn-sm" type="submit"
+                          data-confirm="Reject this student?">Reject</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <p class="muted small">
+            No one is waiting right now. Requests show up here as they arrive.
+          </p>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if accepted %}
+      <div class="card">
+        <span class="label">On board</span>
+        <h2 style="margin-bottom: 12px">
+          {{ accepted|length }} passenger{{ "" if accepted|length == 1 else "s" }}
+        </h2>
+
+        {% for seat_request in accepted %}
+          <div class="request">
+            <div class="spread">
+              <span class="driver">
+                {{ avatar(seat_request.passenger) }}
+                <span class="driver-text">
+                  <span class="driver-name">{{ seat_request.passenger.full_name }}</span>
+                  <span class="driver-meta">{{ seat_request.passenger.studies }}</span>
+                </span>
+              </span>
+              {{ badge(seat_request.status) }}
+            </div>
+
+            {% if seat_request.message %}
+              <p class="request-msg">{{ seat_request.message }}</p>
+            {% endif %}
+
+            {# The phone number only reaches this page because the server
+               put it there, and it only does that for accepted requests. #}
+            {% set phone = passenger_phones.get(seat_request.id) %}
+            <div class="contact" style="margin-top: 12px">
+              <span class="label" style="color: var(--accent-dark)">Contact</span>
+              <dl>
+                <dt>Phone</dt>
+                <dd>{{ phone or "Not given" }}</dd>
+              </dl>
+              {% if phone %}
+                <a class="btn btn-wa btn-sm btn-block" style="margin-top: 10px"
+                   href="{{ phone|whatsapp }}" target="_blank" rel="noopener">
+                  Message on WhatsApp
+                </a>
+              {% endif %}
+            </div>
+
+            <div class="request-actions">
+              <a class="btn btn-ghost btn-sm"
+                 href="{{ url_for('view_profile', user_id=seat_request.passenger.id) }}">View profile</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if closed %}
+      <div class="card">
+        <span class="label">Closed</span>
+        <h2 style="margin-bottom: 12px">Rejected and cancelled</h2>
+        {% for seat_request in closed %}
+          <div class="request">
+            <div class="spread">
+              <span class="driver">
+                {{ avatar(seat_request.passenger) }}
+                <span class="driver-text">
+                  <span class="driver-name">{{ seat_request.passenger.full_name }}</span>
+                  <span class="driver-meta">{{ seat_request.passenger.studies }}</span>
+                </span>
+              </span>
+              {{ badge(seat_request.status) }}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+
+  {# ---------------------------------------------------------------------
+     A passenger's side: ask for a seat, or see what happened
+     --------------------------------------------------------------------- #}
+  {% else %}
+
+    {% if my_request and my_request.status == 'pending' %}
+      <div class="card">
+        <div class="card-head" style="margin-bottom: 10px">
+          <div>
+            <span class="label">Your request</span>
+            <h2>Waiting for the driver</h2>
+          </div>
+          {{ badge('pending') }}
+        </div>
+        <p class="muted small">
+          {{ ride.driver.first_name }} will accept or reject your request.
+          You'll see the answer here.
+        </p>
+        {% if my_request.message %}
+          <p class="request-msg">{{ my_request.message }}</p>
+        {% endif %}
+        <div class="card-foot">
+          <span class="muted small">Changed your mind?</span>
+          <form method="post" action="{{ url_for('cancel_request', request_id=my_request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="btn btn-ghost btn-sm" type="submit"
+                    data-confirm="Cancel your request?">Cancel request</button>
+          </form>
+        </div>
+      </div>
+
+    {% elif my_request and my_request.status == 'accepted' %}
+      <div class="card">
+        <div class="card-head" style="margin-bottom: 12px">
+          <div>
+            <span class="label">Your request</span>
+            <h2>
+              You're in{% if ride.state == 'cancelled' %} — but the ride was cancelled{% endif %}
+            </h2>
+          </div>
+          {{ badge('cancelled' if ride.state == 'cancelled' else 'accepted') }}
+        </div>
+
+        <div class="contact">
+          <span class="label" style="color: var(--accent-dark)">Driver contact</span>
+          <dl>
+            <dt>Name</dt>
+            <dd>{{ ride.driver.full_name }}</dd>
+            <dt>Phone</dt>
+            <dd>{{ driver_phone or "Not given" }}</dd>
+            <dt>Car</dt>
+            <dd>{{ ride.driver.car or "Not given" }}</dd>
+          </dl>
+          {% if driver_phone %}
+            <a class="btn btn-primary btn-sm btn-block" style="margin-top: 12px"
+               href="{{ driver_phone|whatsapp }}" target="_blank" rel="noopener">
+              Message on WhatsApp
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="card-foot">
+          <span class="muted small">Can't make it?</span>
+          <form method="post" action="{{ url_for('cancel_request', request_id=my_request.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="btn btn-ghost btn-sm" type="submit"
+                    data-confirm="Give up your seat?">Give up my seat</button>
+          </form>
+        </div>
+      </div>
+
+    {% elif my_request and my_request.status == 'rejected' %}
+      <div class="card">
+        <div class="card-head" style="margin-bottom: 10px">
+          <div>
+            <span class="label">Your request</span>
+            <h2>Not this time</h2>
+          </div>
+          {{ badge('rejected') }}
+        </div>
+        <p class="muted small">
+          {{ ride.driver.first_name }} declined your request for this ride.
+          Have a look at the board — other students drive the same way.
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Back to the board</a>
+        </div>
+      </div>
+
+    {% elif ride.state == 'cancelled' %}
+      <div class="card">
+        <h2>This ride was cancelled</h2>
+        <p class="muted small" style="margin-top: 6px">The driver called it off.</p>
+        <div class="card-foot">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Back to the board</a>
+        </div>
+      </div>
+
+    {% elif ride.state == 'completed' %}
+      <div class="card">
+        <h2>This ride has left</h2>
+        <p class="muted small" style="margin-top: 6px">
+          You can't join a ride after its departure time.
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Back to the board</a>
+        </div>
+      </div>
+
+    {% elif ride.state == 'full' %}
+      <div class="card">
+        <h2>All seats are taken</h2>
+        <p class="muted small" style="margin-top: 6px">
+          The driver has filled this ride, so new requests are closed.
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Find another ride</a>
+        </div>
+      </div>
+
+    {% else %}
+      <div class="card">
+        <span class="label">
+          {{ ride.seats_left }} seat{{ "" if ride.seats_left == 1 else "s" }} open
+        </span>
+        <h2 style="margin-bottom: 12px">Ask for a seat</h2>
+
+        {% if my_request and my_request.status == 'cancelled' %}
+          <div class="note" style="margin-top: 0; margin-bottom: 12px">
+            You cancelled an earlier request for this ride. You can ask again.
+          </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('request_seat', ride_id=ride.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <label class="field">
+            <span>Message to the driver <span class="muted">(optional)</span></span>
+            <textarea name="message" maxlength="200"
+                      placeholder="I'll be at the Jounieh highway bridge."></textarea>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Request seat</button>
+          <p class="hint" style="text-align: center">
+            The driver decides. Your phone number stays hidden until they accept.
+          </p>
+        </form>
+      </div>
+    {% endif %}
+
+  {% endif %}
+</main>
+{% endblock %}

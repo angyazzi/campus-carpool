@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Log in · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="auth">
+  <div class="auth-hero">
+    {# The hero is the route itself: a car travelling from your street to
+       campus. It says what the site does before a word is read. #}
+    <div class="hero-route" aria-hidden="true">
+      <div class="hero-track"></div>
+      <div class="hero-stop hero-stop-a"></div>
+      <div class="hero-stop hero-stop-b"></div>
+      <div class="hero-car"></div>
+      <div class="hero-labels">
+        <span class="label">Your street</span>
+        <span class="label">Campus</span>
+      </div>
+    </div>
+    <h1>Someone is already driving your way.</h1>
+    <p>
+      Students post the rides they're taking to campus. Ask for a seat, and
+      the driver decides.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Log in</h2>
+    <p class="muted small" style="margin-top: 4px">Use your student email.</p>
+
+    <form method="post" style="margin-top: 16px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+      {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ email }}" autocomplete="email"
+               required placeholder="you@university.edu" />
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password"
+               required placeholder="Your password" />
+      </label>
+
+      <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    </form>
+  </div>
+
+  <p class="auth-switch">
+    New here? <a href="{{ url_for('signup') }}">Create an account</a>
+  </p>
+</main>
+{% endblock %}

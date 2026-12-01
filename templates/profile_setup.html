@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Complete your profile · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <span class="label">Step 1 of 1</span>
+      <h1>Tell us who you are</h1>
+      <p>
+        Drivers read this before they accept anyone, so write it the way
+        you'd want to read it.
+      </p>
+    </div>
+  </div>
+
+  <form class="card" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+    {% include "_profile_fields.html" %}
+
+    <button class="btn btn-primary btn-block" type="submit">
+      Save and start browsing
+    </button>
+  </form>
+</main>
+{% endblock %}

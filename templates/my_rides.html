@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, seat_pips, ride_card %}
+{% block title %}My rides · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <span class="label">Everything you're part of</span>
+      <h1>My rides</h1>
+    </div>
+  </div>
+
+  {# Two tabs, done as links rather than JavaScript: each one is a real URL,
+     so refreshing or sharing keeps you on the same tab. #}
+  <div class="tabs" role="tablist">
+    <a class="tab" role="tab" href="{{ url_for('my_rides', tab='driver') }}"
+       aria-selected="{{ 'true' if tab == 'driver' else 'false' }}">
+      As driver
+      {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+    </a>
+    <a class="tab" role="tab" href="{{ url_for('my_rides', tab='passenger') }}"
+       aria-selected="{{ 'true' if tab == 'passenger' else 'false' }}">
+      As passenger
+    </a>
+  </div>
+
+  {% if tab == 'driver' %}
+    <div class="stack" role="tabpanel">
+      {% for ride in as_driver %}
+        {% set waiting = ride.pending_requests()|length %}
+        {% set on_board = ride.accepted_requests()|length %}
+        {% call ride_card(ride) %}
+          {{ seat_pips(ride) }}
+          <span class="row" style="gap: 6px">
+            {% if waiting %}
+              <span class="badge badge-pending">{{ waiting }} waiting</span>
+            {% else %}
+              <span class="muted small">{{ on_board }} on board</span>
+            {% endif %}
+            {{ badge(ride.state) }}
+          </span>
+        {% endcall %}
+      {% else %}
+        <div class="empty">
+          <h2>You haven't posted a ride yet</h2>
+          <p>Driving to campus? Put your seats on the board.</p>
+          <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="stack" role="tabpanel">
+      {% for seat_request in as_passenger %}
+        {% set ride = seat_request.ride %}
+        {% call ride_card(ride) %}
+          <span class="driver-meta">{{ ride.driver.full_name }}</span>
+          <span class="row" style="gap: 6px">
+            <span class="muted small">Your request:</span>
+            {{ badge(seat_request.status) }}
+            {{ badge(ride.state) }}
+          </span>
+        {% endcall %}
+      {% else %}
+        <div class="empty">
+          <h2>You haven't asked for a seat yet</h2>
+          <p>Find a ride going your way and send the driver a request.</p>
+          <a class="btn btn-primary" href="{{ url_for('board') }}">Browse the board</a>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</main>
+{% endblock %}

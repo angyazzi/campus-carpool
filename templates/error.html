@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="empty" style="margin-top: 40px">
+    <span class="label">Error {{ code }}</span>
+    <h2 style="margin-top: 6px">{{ message }}</h2>
+    <p>Nothing was changed.</p>
+    <a class="btn btn-primary" href="{{ url_for('board') }}">Back to the board</a>
+  </div>
+</main>
+{% endblock %}

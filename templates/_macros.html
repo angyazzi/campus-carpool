@@ -1,0 +1,79 @@
+{# ---------------------------------------------------------------------------
+   Small pieces of markup used on more than one page.
+
+   Import them at the top of a template with:
+       {% from "_macros.html" import route, badge, seat_pips, avatar %}
+   --------------------------------------------------------------------------- #}
+
+
+{# The route diagram: a hollow dot for the start, a dashed line, a filled
+   dot for the destination. This is the shape the whole site is built around. #}
+{% macro route(from_place, to_place, large=false) -%}
+<div class="route{% if large %} route-lg{% endif %}">
+  <div class="route-stop">
+    <span class="route-dot" aria-hidden="true"></span>
+    <span class="route-place">{{ from_place }}</span>
+  </div>
+  <div class="route-stop">
+    <span class="route-dot route-dot-end" aria-hidden="true"></span>
+    <span class="route-place">{{ to_place }}</span>
+  </div>
+</div>
+{%- endmacro %}
+
+
+{# Coloured status pill: open, full, cancelled, completed,
+   pending, accepted, rejected. #}
+{% macro badge(state) -%}
+<span class="badge badge-{{ state }}">{{ state|capitalize }}</span>
+{%- endmacro %}
+
+
+{# One pip per seat. Filled pips are seats already given away, so you can
+   see how full a ride is without reading the words. #}
+{% macro seat_pips(ride) -%}
+<span class="seats" data-ride="{{ ride.id }}">
+  <span class="pips" aria-hidden="true">
+    {%- for i in range(ride.seats_total) -%}
+      <i class="pip{% if i < ride.seats_taken %} pip-taken{% endif %}"></i>
+    {%- endfor -%}
+  </span>
+  <span class="seats-text">{{ ride.seats_left }} of {{ ride.seats_total }} seat{{ "" if ride.seats_total == 1 else "s" }} left</span>
+</span>
+{%- endmacro %}
+
+
+{% macro avatar(person, large=false) -%}
+<span class="avatar{% if large %} avatar-lg{% endif %}" aria-hidden="true">{{ person.initials }}</span>
+{%- endmacro %}
+
+
+{# A student's name + what they study, next to their initials. #}
+{% macro person_row(person, extra="") -%}
+<span class="driver">
+  {{ avatar(person) }}
+  <span class="driver-text">
+    <span class="driver-name">{{ person.full_name }}</span>
+    <span class="driver-meta">{{ person.studies }}{{ extra }}</span>
+  </span>
+</span>
+{%- endmacro %}
+
+
+{# The whole ride card used on the board and on both "My rides" tabs.
+   `footer` is passed in as a caller block, because each page shows
+   something different down there. #}
+{% macro ride_card(ride) -%}
+<a class="card ride-card{% if ride.state in ('completed', 'cancelled') %} is-past{% endif %}"
+   href="{{ url_for('ride_detail', ride_id=ride.id) }}"
+   data-ride-card="{{ ride.id }}">
+  <div class="card-head">
+    {{ route(ride.from_place, ride.to_place) }}
+    <div class="depart">
+      <span class="depart-time">{{ ride.depart_at|clock }}</span>
+      <span class="depart-date">{{ ride.depart_at|day }}</span>
+    </div>
+  </div>
+  <div class="card-foot">{{ caller() }}</div>
+</a>
+{%- endmacro %}

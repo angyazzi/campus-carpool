@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Post a ride · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <span class="label">You're driving</span>
+      <h1>Post a ride</h1>
+      <p>Students will ask to join. You choose who gets in.</p>
+    </div>
+  </div>
+
+  <form class="card" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+    <label class="field">
+      <span>From</span>
+      <input type="text" name="from_place" maxlength="60" required
+             value="{{ form.get('from_place', '') }}" placeholder="Jounieh" />
+    </label>
+
+    <label class="field">
+      <span>To</span>
+      <input type="text" name="to_place" maxlength="60" required
+             value="{{ form.get('to_place', '') }}" placeholder="USEK, Kaslik" />
+    </label>
+
+    <div class="field-pair">
+      <label class="field">
+        <span>Date</span>
+        <input type="date" name="date" required
+               value="{{ form.get('date', '') }}"
+               {% if today %}min="{{ today }}"{% endif %} />
+      </label>
+      <label class="field">
+        <span>Departure time</span>
+        <input type="time" name="time" required value="{{ form.get('time', '') }}" />
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Seats available</span>
+      <select name="seats" required>
+        {% for n in range(1, 7) %}
+          <option value="{{ n }}"
+            {% if form.get('seats', '3')|string == n|string %}selected{% endif %}>
+            {{ n }} seat{{ "" if n == 1 else "s" }}
+          </option>
+        {% endfor %}
+      </select>
+      <p class="hint">Don't count your own seat.</p>
+    </label>
+
+    <label class="field">
+      <span>Note for passengers <span class="muted">(optional)</span></span>
+      <textarea name="note" maxlength="200"
+                placeholder="I can wait 5 minutes max. No smoking.">{{ form.get('note', '') }}</textarea>
+    </label>
+
+    {% if not current_user.car_model %}
+      <div class="note">
+        Your profile has no car details yet. Passengers see the car once you
+        accept them — <a href="{{ url_for('edit_profile') }}">add it now</a>.
+      </div>
+    {% endif %}
+
+    <button class="btn btn-primary btn-block" type="submit" style="margin-top: 14px">
+      Post to the board
+    </button>
+  </form>
+</main>
+{% endblock %}

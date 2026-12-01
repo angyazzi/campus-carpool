@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}{{ person.full_name }} · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="page stack stack-lg">
+
+  <div class="card">
+    <div class="row" style="gap: 14px">
+      {{ avatar(person, large=true) }}
+      <div>
+        <h1 style="font-size: 1.5rem">{{ person.full_name }}</h1>
+        <p class="muted small">{{ person.studies }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">About</span>
+    <p style="margin-top: 8px">{{ person.bio or "No bio yet." }}</p>
+
+    <dl class="contact-list">
+      <dt>Car</dt>
+      <dd>{{ person.car or ("Not added" if is_me else "Doesn't drive") }}</dd>
+
+      {% if is_me %}
+        <dt>Phone</dt>
+        <dd>{{ person.phone }}</dd>
+      {% endif %}
+    </dl>
+
+    {% if is_me %}
+      <p class="hint">
+        Your phone number is never shown on the board. It is shared with one
+        student at a time, only after a request is accepted.
+      </p>
+      <div class="card-foot">
+        <span class="muted small">Need to change something?</span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('edit_profile') }}">Edit profile</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {# Somebody else's profile. The phone number is only in this page at all
+     if the server decided we're on an accepted ride together. #}
+  {% if not is_me %}
+    {% if phone %}
+      <div class="contact">
+        <span class="label" style="color: var(--accent-dark)">Contact</span>
+        <dl>
+          <dt>Phone</dt>
+          <dd>{{ phone }}</dd>
+        </dl>
+        <p class="hint" style="color: var(--accent-dark)">
+          Shared because you're on the same ride.
+        </p>
+        <div class="row" style="gap: 8px; margin-top: 10px">
+          <a class="btn btn-primary btn-sm" href="{{ phone|whatsapp }}"
+             target="_blank" rel="noopener">Message on WhatsApp</a>
+          {% if shared_ride %}
+            <a class="btn btn-ghost btn-sm"
+               href="{{ url_for('ride_detail', ride_id=shared_ride.id) }}">See the ride</a>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="card">
+        <span class="label">Contact</span>
+        <p class="hint" style="margin-top: 8px">
+          Phone numbers are shared once a seat request is accepted. Ask to join
+          one of {{ person.first_name }}'s rides, or accept their request on
+          one of yours.
+        </p>
+      </div>
+    {% endif %}
+  {% endif %}
+
+</main>
+{% endblock %}

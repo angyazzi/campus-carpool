@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Create an account · Campus Carpool{% endblock %}
+
+{% block body %}
+<main class="auth">
+  <div class="auth-hero">
+    <div class="hero-route" aria-hidden="true">
+      <div class="hero-track"></div>
+      <div class="hero-stop hero-stop-a"></div>
+      <div class="hero-stop hero-stop-b"></div>
+      <div class="hero-car"></div>
+      <div class="hero-labels">
+        <span class="label">Your street</span>
+        <span class="label">Campus</span>
+      </div>
+    </div>
+    <h1>Share the drive.</h1>
+    <p>
+      One account. Post a ride when you're driving, ask for a seat when
+      you're not.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Create an account</h2>
+    <p class="muted small" style="margin-top: 4px">You'll fill in your profile next.</p>
+
+    <form method="post" style="margin-top: 16px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+      {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ email }}" autocomplete="email"
+               required placeholder="you@university.edu" />
+      </label>
+
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="new-password"
+               required minlength="6" placeholder="At least 6 characters" />
+      </label>
+
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+  </div>
+
+  <p class="auth-switch">
+    Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+  </p>
+</main>
+{% endblock %}

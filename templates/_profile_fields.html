@@ -1,0 +1,63 @@
+{# The profile fields. Shared by the first-time setup form and the edit
+   form, so the two can never drift apart. Expects `user` in the context. #}
+
+<label class="field">
+  <span>Full name</span>
+  <input type="text" name="full_name" maxlength="60" required
+         value="{{ user.full_name }}" />
+</label>
+
+<div class="field-pair">
+  <label class="field">
+    <span>Major</span>
+    <input type="text" name="major" maxlength="50" required
+           value="{{ user.major }}" placeholder="Computer Engineering" />
+  </label>
+
+  <label class="field">
+    <span>Year</span>
+    <select name="year" required>
+      <option value="">Pick one</option>
+      {% for y in ['1', '2', '3', '4', '5'] %}
+        <option value="{{ y }}" {% if user.year == y %}selected{% endif %}>
+          Year {{ y }}{% if y == '5' %}+{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+</div>
+
+<label class="field">
+  <span>Phone number (WhatsApp)</span>
+  <input type="tel" name="phone" maxlength="25" required
+         value="{{ user.phone }}" placeholder="+961 71 541 678" />
+  <p class="hint">
+    Kept private. It is shared with one student only, and only after a
+    request is accepted.
+  </p>
+</label>
+
+<label class="field">
+  <span>Short bio</span>
+  <textarea name="bio" maxlength="200"
+            placeholder="Quiet rider, always on time.">{{ user.bio }}</textarea>
+</label>
+
+<fieldset>
+  <legend>Car details</legend>
+  <p class="muted small" style="margin-bottom: 12px">
+    Only needed if you plan to drive. You can add it later.
+  </p>
+  <div class="field-pair">
+    <label class="field">
+      <span>Model</span>
+      <input type="text" name="car_model" maxlength="40"
+             value="{{ user.car_model }}" placeholder="Kia Picanto" />
+    </label>
+    <label class="field">
+      <span>Colour</span>
+      <input type="text" name="car_color" maxlength="20"
+             value="{{ user.car_color }}" placeholder="White" />
+    </label>
+  </div>
+</fieldset>

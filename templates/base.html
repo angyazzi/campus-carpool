@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Campus Carpool{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  </head>
+  <body>
+    {% if current_user.is_authenticated and current_user.profile_complete %}
+      <header class="nav">
+        <div class="nav-top">
+          <a class="brand" href="{{ url_for('board') }}">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Campus Carpool</span>
+          </a>
+          <form method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+          </form>
+        </div>
+        <nav class="nav-links" aria-label="Main">
+          {# The active link is worked out from the page we're on, so no
+             view has to remember to pass it in. #}
+          <a href="{{ url_for('board') }}"
+             {% if request.endpoint == 'board' %}class="is-active" aria-current="page"{% endif %}>Board</a>
+          <a href="{{ url_for('post_ride') }}"
+             {% if request.endpoint == 'post_ride' %}class="is-active" aria-current="page"{% endif %}>Post a ride</a>
+          <a href="{{ url_for('my_rides') }}"
+             {% if request.endpoint == 'my_rides' %}class="is-active" aria-current="page"{% endif %}>
+            My rides
+            {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+          </a>
+          <a href="{{ url_for('my_profile') }}"
+             {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
+        </nav>
+      </header>
+    {% endif %}
+
+    {% block body %}{% endblock %}
+
+    {# Confirmation messages after an action: "Request sent!", "Passenger accepted" #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="toasts" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="toast toast-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
