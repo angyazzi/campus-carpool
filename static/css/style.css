@@ -547,14 +547,16 @@ a {
   clip-path: polygon(50% 0%, 50% 0%, 114% 100%, -14% 100%);
   background: linear-gradient(
     to top,
-    rgba(234, 229, 222, 0.55),
-    rgba(234, 229, 222, 0) 72%
+    rgba(234, 229, 222, 0.62),
+    rgba(234, 229, 222, 0) 74%
   );
 }
 
+/* Darker than the ground either side of it, so the carriageway reads as a
+   ribbon of asphalt rather than a change of gradient. */
 .road-fill {
   clip-path: polygon(50% 0%, 50% 0%, 111% 100%, -11% 100%);
-  background: linear-gradient(to top, #4a2e22 0%, #33201a 55%, #2a1913 100%);
+  background: linear-gradient(to top, #1d120d 0%, #281810 58%, #2b1c14 100%);
 }
 
 .road-dashes {
@@ -565,9 +567,9 @@ a {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 14px;
-  height: 34px;
-  margin-left: -7px;
+  width: 16px;
+  height: 28px;
+  margin-left: -8px;
   border-radius: 3px;
   background: rgba(234, 229, 222, 0.92);
   transform-origin: 50% 0;
@@ -575,16 +577,19 @@ a {
   animation-delay: calc(var(--i) * -0.325s);
 }
 
+/* Markers widen faster than they lengthen as they come at you — that
+   difference is most of what sells the perspective. Both keyframes use the
+   two-argument form so the browser interpolates cleanly between them. */
 @keyframes drive {
   0% {
-    transform: translateY(0) scale(0.05);
+    transform: translateY(0) scale(0.05, 0.05);
     opacity: 0;
   }
   8% {
     opacity: 1;
   }
   100% {
-    transform: translateY(1180%) scale(1.9);
+    transform: translateY(1420%) scale(2.9, 2.1);
     opacity: 1;
   }
 }
