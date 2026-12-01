@@ -49,6 +49,21 @@
           </div>
         </nav>
       </div>
+    {% else %}
+      {# Logged out: the same pill, cut down to the two things you can do. #}
+      <div class="nav-wrap">
+        <nav class="nav" aria-label="Main">
+          <a class="brand" href="{{ url_for('login') }}">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand-name">Campus Carpool</span>
+          </a>
+          <div class="nav-menu nav-menu-public">
+            <a href="{{ url_for('login') }}"
+               {% if request.endpoint == 'login' %}class="is-active"{% endif %}>Log in</a>
+            <a class="nav-cta" href="{{ url_for('signup') }}">Create an account</a>
+          </div>
+        </nav>
+      </div>
     {% endif %}
 
     {% block body %}{% endblock %}

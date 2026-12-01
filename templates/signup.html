@@ -48,15 +48,15 @@
   <div class="shell hero-stats">
     <span class="stat">
       <span class="stat-num" data-count="{{ stats.rides }}">0</span>
-      <span class="stat-label">rides posted</span>
+      <span class="stat-label">ride{{ "" if stats.rides == 1 else "s" }} posted</span>
     </span>
     <span class="stat">
       <span class="stat-num" data-count="{{ stats.seats }}">0</span>
-      <span class="stat-label">seats shared</span>
+      <span class="stat-label">seat{{ "" if stats.seats == 1 else "s" }} shared</span>
     </span>
     <span class="stat">
       <span class="stat-num" data-count="{{ stats.students }}">0</span>
-      <span class="stat-label">students on board</span>
+      <span class="stat-label">student{{ "" if stats.students == 1 else "s" }} on board</span>
     </span>
   </div>
 </section>

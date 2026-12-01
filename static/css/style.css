@@ -55,6 +55,7 @@
   --radius: 18px;
   --radius-sm: 12px;
   --shell: 1180px;
+  --nav-h: 74px; /* height the floating pill reserves at the top */
 
   --shadow: 0 1px 2px rgba(36, 26, 21, 0.04), 0 14px 34px -20px rgba(36, 26, 21, 0.3);
   --shadow-lift: 0 2px 4px rgba(36, 26, 21, 0.05), 0 26px 50px -24px rgba(15, 59, 89, 0.45);
@@ -391,6 +392,29 @@ a {
   transform: translateY(-5.5px) rotate(-45deg);
 }
 
+/* The logged-out pill has only two links, so it never needs a burger. */
+.nav-menu-public {
+  position: static !important;
+  flex-direction: row !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.nav-menu-public a {
+  width: auto !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+}
+
+.nav-menu-public .nav-cta {
+  padding: 9px 18px !important;
+}
+
 @media (max-width: 900px) {
   .burger {
     display: block;
@@ -452,9 +476,11 @@ a {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
-  margin-top: -74px; /* slide up behind the floating nav */
-  padding-top: 74px;
+  /* Slides up behind the floating nav, then grows by the same amount so it
+     still reaches the bottom of the screen. */
+  margin-top: calc(-1 * var(--nav-h));
+  padding-top: var(--nav-h);
+  min-height: calc(100svh + var(--nav-h));
   overflow: hidden;
   color: #fff;
   background: linear-gradient(
@@ -484,32 +510,36 @@ a {
   pointer-events: none;
 }
 
-/* The road plane, tilted away from the viewer. */
+/* The road: a flat plane laid down away from the viewer.
+
+   The container holds the perspective; the plane is rotated almost flat with
+   its far edge at the horizon, so the lane markings converge the way a real
+   road does. The mask fades the far end into the sunrise instead of ending
+   on a hard line. */
 .hero-road {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 56%;
+  height: 48%;
+  perspective: 300px;
+  perspective-origin: 50% 0%;
   overflow: hidden;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
 }
 
 .road {
   position: absolute;
-  bottom: -40%;
   left: 50%;
-  width: 2200px;
-  height: 1400px;
-  margin-left: -1100px;
-  transform: perspective(300px) rotateX(63deg);
-  transform-origin: 50% 100%;
-  background: linear-gradient(
-    to top,
-    #241510 0%,
-    #33201a 36%,
-    rgba(62, 37, 30, 0) 86%
-  );
+  top: 0;
+  width: 2400px;
+  height: 2600px;
+  margin-left: -1200px;
+  transform: rotateX(76deg);
+  transform-origin: 50% 0%;
+  background: linear-gradient(to bottom, #2a1913 0%, #3b241c 40%, #4a2e22 100%);
 }
 
 /* The dashes down the middle, flowing toward the viewer. */
@@ -518,39 +548,36 @@ a {
   left: 50%;
   top: 0;
   bottom: 0;
-  width: 12px;
-  margin-left: -6px;
+  width: 18px;
+  margin-left: -9px;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(234, 229, 222, 0.8) 0 70px,
-    rgba(234, 229, 222, 0) 70px 180px
+    rgba(234, 229, 222, 0.92) 0 110px,
+    rgba(234, 229, 222, 0) 110px 300px
   );
   animation: dash-run 1.5s linear infinite;
 }
 
+/* The two edges of the carriageway. */
 .road-edge {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 4px;
-  background: linear-gradient(
-    to top,
-    rgba(234, 229, 222, 0.45),
-    rgba(234, 229, 222, 0)
-  );
+  width: 10px;
+  background: rgba(234, 229, 222, 0.5);
 }
 
 .road-edge-l {
-  left: calc(50% - 340px);
+  left: calc(50% - 620px);
 }
 
 .road-edge-r {
-  left: calc(50% + 336px);
+  left: calc(50% + 610px);
 }
 
 @keyframes dash-run {
   to {
-    transform: translateY(180px);
+    transform: translateY(300px);
   }
 }
 
@@ -567,7 +594,7 @@ a {
 }
 
 .hero-copy {
-  max-width: 17ch;
+  min-width: 0;
 }
 
 .eyebrow {
@@ -593,11 +620,13 @@ a {
 }
 
 .hero h1 {
-  font-size: clamp(2.6rem, 7.4vw, 5.1rem);
-  line-height: 0.95;
+  /* The cap is in ch of the headline's own size, so it breaks into three
+     strong lines instead of one word per line. */
+  max-width: 11ch;
+  font-size: clamp(2.5rem, 6.2vw, 4.6rem);
+  line-height: 0.96;
   letter-spacing: -0.035em;
   color: #fff;
-  text-wrap: balance;
 }
 
 .hero h1 em {
@@ -664,6 +693,22 @@ a {
   text-align: center;
   font-size: 0.9375rem;
   color: var(--muted);
+}
+
+/* On a narrow phone the wordmark gives way to the brand mark alone. */
+@media (max-width: 480px) {
+  .brand-name {
+    display: none;
+  }
+
+  .nav-menu-public a {
+    padding: 8px 10px !important;
+    font-size: 0.875rem;
+  }
+
+  .nav-menu-public .nav-cta {
+    padding: 9px 14px !important;
+  }
 }
 
 @media (min-width: 900px) {
