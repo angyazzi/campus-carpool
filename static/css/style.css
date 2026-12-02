@@ -532,24 +532,8 @@ a {
   pointer-events: none;
 }
 
-/* A single hairline of gold travelling across the hero, far behind
-   everything — the road, reduced to one line. */
-.hero::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    rgba(201, 162, 77, 0.35) 25%,
-    rgba(201, 162, 77, 0.35) 75%,
-    transparent
-  );
-  pointer-events: none;
-}
+/* The road motif belongs to the campus line further down the hero, so
+   nothing else crosses the headline. */
 
 .hero-inner {
   position: relative;
@@ -581,7 +565,8 @@ a {
 }
 
 .hero h1 {
-  max-width: 16ch;
+  /* Breaks as "At USEK, no one" / "drives alone." */
+  max-width: 15ch;
   font-size: clamp(2.7rem, 7vw, 5.4rem);
   font-weight: 800;
   line-height: 0.98;
@@ -611,22 +596,32 @@ a {
 
 /* The two campuses, drawn as one road with a stop at each end.
    This is the whole project in one picture: two destinations, live counts. */
+/* The two campuses as one road. Every piece is measured from the same
+   14px dot, so the dashes, the travelling car and both stops sit on one
+   line no matter how wide the screen is.
+
+      ○─ ─ ─ ─ ─ ●─ ─ ─ ─ ─ ○
+    Kaslik                 Zahlé
+   1 ride up            3 rides up
+*/
 .campus-line {
+  --dot: 14px;
   position: relative;
   width: min(620px, 100%);
   margin: 58px auto 0;
-  padding-top: 26px;
 }
 
+/* Starts and ends at the centre of each stop, which is the middle of its
+   quarter-width column. */
 .campus-track {
   position: absolute;
   left: 12%;
   right: 12%;
-  top: 26px;
+  top: calc(var(--dot) / 2 - 1px);
   height: 2px;
   background-image: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.5) 0 6px,
+    rgba(255, 255, 255, 0.45) 0 6px,
     transparent 6px 12px
   );
   background-size: 12px 2px;
@@ -634,14 +629,15 @@ a {
 
 .campus-car {
   position: absolute;
-  top: 22px;
+  top: calc(var(--dot) / 2 - 5px);
   left: 12%;
   width: 10px;
   height: 10px;
+  margin-left: -5px;
   border-radius: 999px;
   background: var(--gold);
-  box-shadow: 0 0 0 5px rgba(201, 162, 77, 0.2);
-  animation: campus-run 5s cubic-bezier(0.55, 0, 0.45, 1) infinite;
+  box-shadow: 0 0 0 5px rgba(201, 162, 77, 0.18);
+  animation: campus-run 5.5s cubic-bezier(0.55, 0, 0.45, 1) infinite;
 }
 
 @keyframes campus-run {
@@ -651,7 +647,7 @@ a {
   }
   50%,
   58% {
-    left: calc(88% - 10px);
+    left: 88%;
   }
   100% {
     left: 12%;
@@ -674,9 +670,9 @@ a {
 
 .campus-dot {
   display: block;
-  width: 14px;
-  height: 14px;
-  margin: -33px auto 14px;
+  width: var(--dot);
+  height: var(--dot);
+  margin: 0 auto 14px;
   border-radius: 999px;
   background: var(--royal-deep);
   border: 3px solid var(--gold);
