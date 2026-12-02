@@ -83,8 +83,64 @@ def load_user(user_id):
     return db.session.get(User, int(user_id))
 
 
+def add_missing_columns():
+    """Bring an existing database up to date with the models.
+
+    db.create_all() builds tables that don't exist yet, but it never touches
+    one that does — so a column added to a model after the site has been
+    running would be missing, and every query against that table would fail.
+
+    This walks the models, asks the live database which columns it actually
+    has, and adds the ones it is missing. New columns are added nullable so
+    existing rows are left alone; the model's own default covers new rows.
+
+    A bigger project would use Alembic migrations. At this size, this is the
+    honest version of the same idea, and it is safe to run on every boot.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    existing_tables = set(inspector.get_table_names())
+
+    sql_types = {
+        "FLOAT": ("Float",),
+        "BOOLEAN": ("Boolean",),
+        "TIMESTAMP": ("DateTime",),
+        "INTEGER": ("Integer",),
+        "VARCHAR(255)": ("String",),
+    }
+
+    for table in db.metadata.sorted_tables:
+        if table.name not in existing_tables:
+            continue  # create_all() will have just built it
+
+        have = {col["name"] for col in inspector.get_columns(table.name)}
+
+        for column in table.columns:
+            if column.name in have:
+                continue
+
+            kind = type(column.type).__name__
+            sql_type = next(
+                (sql for sql, names in sql_types.items() if kind in names), None
+            )
+            if sql_type is None:
+                app.logger.warning(
+                    "Can't add %s.%s automatically (%s)", table.name, column.name, kind
+                )
+                continue
+
+            app.logger.info("Adding missing column %s.%s", table.name, column.name)
+            db.session.execute(
+                text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {sql_type}')
+            )
+
+    db.session.commit()
+
+
 with app.app_context():
     db.create_all()
+    add_missing_columns()
 
 
 # ---------------------------------------------------------------------------
