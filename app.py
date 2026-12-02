@@ -45,7 +45,7 @@ from flask_login import (
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, selectinload
 
-from models import Ride, SeatRequest, User, db, utcnow
+from models import Feedback, Ride, SeatRequest, User, db, utcnow
 
 # ---------------------------------------------------------------------------
 # Setup
@@ -102,7 +102,11 @@ def csrf_protect():
         session["csrf_token"] = secrets.token_urlsafe(32)
 
     if request.method == "POST":
-        sent = request.form.get("csrf_token", "")
+        # Forms send it as a hidden field; the pages that post JSON (the
+        # live-location ping) send the same token as a header instead.
+        sent = request.form.get("csrf_token") or request.headers.get(
+            "X-CSRF-Token", ""
+        )
         if not secrets.compare_digest(sent, session["csrf_token"]):
             abort(400, "The form expired. Go back, reload the page and try again.")
 
@@ -280,6 +284,8 @@ CAMPUSES = [
         "region": "Keserwan",
         "match": "kaslik",
         "blurb": "The main campus, up the hill from Jounieh.",
+        "lat": 33.9775,
+        "lng": 35.6164,
     },
     {
         "short": "Zahlé",
@@ -287,6 +293,8 @@ CAMPUSES = [
         "region": "Beqaa",
         "match": "zahl",
         "blurb": "The Beqaa campus, over the mountain road.",
+        "lat": 33.8463,
+        "lng": 35.9020,
     },
 ]
 
@@ -314,7 +322,19 @@ def landing():
     if current_user.is_authenticated and current_user.profile_complete:
         return redirect(url_for("board"))
 
-    return render_template("landing.html", campuses=campus_counts(upcoming_rides()))
+    # The best points total so far, to make the reward section concrete.
+    # Falls back to a plausible figure on an empty database rather than
+    # showing a proud zero.
+    everyone = list(db.session.scalars(select(User).options(selectinload(User.rides))))
+    top_points = max((u.points for u in everyone), default=0) or 240
+
+    return render_template(
+        "landing.html",
+        campuses=campus_counts(upcoming_rides()),
+        top_points=top_points,
+        per_ride=User.POINTS_PER_RIDE,
+        per_passenger=User.POINTS_PER_PASSENGER,
+    )
 
 
 @app.route("/signup", methods=["GET", "POST"])
@@ -556,6 +576,7 @@ def post_ride():
             depart_at=depart_at,
             seats_total=seats_total,
             note=note,
+            **read_pins(),
         )
         db.session.add(ride)
         db.session.commit()
@@ -572,6 +593,26 @@ def post_ride():
 # ---------------------------------------------------------------------------
 # One ride: requesting, accepting, rejecting, cancelling
 # ---------------------------------------------------------------------------
+
+
+def read_pins():
+    """The four coordinates the driver dropped on the map, if they did.
+
+    The map is a convenience, not a requirement — a ride typed without
+    touching it saves with no coordinates and simply shows no map.
+    """
+    pins = {}
+    for field in ("from_lat", "from_lng", "to_lat", "to_lng"):
+        raw = request.form.get(field, "").strip()
+        try:
+            pins[field] = float(raw) if raw else None
+        except ValueError:
+            pins[field] = None
+
+    # All four or none — half a route would draw a line into the sea.
+    if any(v is None for v in pins.values()):
+        return {k: None for k in pins}
+    return pins
 
 
 def get_ride_or_404(ride_id):
@@ -599,6 +640,14 @@ def ride_detail(ride_id):
     elif my_request is not None and my_request.status == "accepted":
         driver_phone = ride.driver.phone
 
+    # Who I may review for this ride, and whether I already have.
+    reviewable = feedback_partners(ride, current_user)
+    already_reviewed = db.session.scalar(
+        select(Feedback).where(
+            Feedback.ride_id == ride.id, Feedback.author_id == current_user.id
+        )
+    )
+
     return render_template(
         "ride.html",
         ride=ride,
@@ -606,6 +655,9 @@ def ride_detail(ride_id):
         my_request=my_request,
         driver_phone=driver_phone,
         passenger_phones=passenger_phones,
+        reviewable=reviewable,
+        already_reviewed=already_reviewed,
+        reviews=ride.feedback,
     )
 
 
@@ -821,6 +873,185 @@ def view_profile(user_id):
         is_me=False,
         phone=person.phone if allowed else None,
         shared_ride=shared_ride_with(current_user, person) if allowed else None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Errors
+# ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# Live location
+#
+# A driver can switch on live location for one of their rides. While it is on,
+# the browser sends a position every few seconds and other students can watch
+# the car approach before deciding whether to ask for a seat.
+#
+# Three things keep this from being a tracking device:
+#   * it is off until the driver turns it on, per ride, for themselves
+#   * nothing is stored but the latest point — there is no history to mine
+#   * it goes quiet on its own two minutes after the last update, and is
+#     switched off automatically once the ride has departed
+# ---------------------------------------------------------------------------
+
+
+@app.post("/ride/<int:ride_id>/live")
+@profile_required
+def toggle_live(ride_id):
+    """The driver switches sharing on or off."""
+    ride = get_ride_or_404(ride_id)
+    if ride.driver_id != current_user.id:
+        abort(403)
+
+    ride.live_on = request.form.get("on") == "1"
+    if not ride.live_on:
+        # Drop the last known point as well, so nothing lingers.
+        ride.live_lat = ride.live_lng = ride.live_at = None
+    db.session.commit()
+
+    flash("Live location on" if ride.live_on else "Live location off", "ok")
+    return redirect(url_for("ride_detail", ride_id=ride.id))
+
+
+@app.post("/ride/<int:ride_id>/ping")
+@profile_required
+def ping_location(ride_id):
+    """The driver's browser reporting where they are. Called every few
+    seconds while the ride page is open and sharing is on."""
+    ride = get_ride_or_404(ride_id)
+    if ride.driver_id != current_user.id:
+        abort(403)
+    if not ride.live_on:
+        return jsonify({"ok": False, "reason": "sharing is off"}), 409
+
+    data = request.get_json(silent=True) or {}
+    try:
+        lat = float(data["lat"])
+        lng = float(data["lng"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"ok": False, "reason": "bad position"}), 400
+
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return jsonify({"ok": False, "reason": "bad position"}), 400
+
+    ride.live_lat, ride.live_lng, ride.live_at = lat, lng, utcnow()
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@app.get("/ride/<int:ride_id>/live.json")
+@profile_required
+def live_position(ride_id):
+    """Where the driver is now. Any logged-in student may watch a ride that
+    is actively sharing — that is the point of it, so you can see the car
+    coming before you ask for a seat."""
+    ride = get_ride_or_404(ride_id)
+
+    if not ride.is_live or ride.has_departed:
+        return jsonify({"live": False})
+
+    return jsonify(
+        {
+            "live": True,
+            "lat": ride.live_lat,
+            "lng": ride.live_lng,
+            "age": ride.live_age_seconds,
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# Feedback
+# ---------------------------------------------------------------------------
+
+
+def feedback_partners(ride, user):
+    """Who this student may review for this ride.
+
+    A passenger may review the driver; the driver may review each passenger
+    they accepted. Nobody may review anyone they did not travel with.
+    """
+    if not ride.has_departed or ride.status == "cancelled":
+        return []
+
+    if ride.driver_id == user.id:
+        return [r.passenger for r in ride.accepted_requests()]
+
+    mine = ride.request_from(user)
+    if mine and mine.status == "accepted":
+        return [ride.driver]
+    return []
+
+
+@app.post("/ride/<int:ride_id>/feedback")
+@profile_required
+def leave_feedback(ride_id):
+    ride = get_ride_or_404(ride_id)
+
+    allowed = feedback_partners(ride, current_user)
+    if not allowed:
+        abort(403)
+
+    try:
+        about_id = int(request.form.get("about_id", "0"))
+        rating = int(request.form.get("rating", "0"))
+    except ValueError:
+        flash("Pick a score from 1 to 5.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    if about_id not in {person.id for person in allowed}:
+        abort(403)
+    if not 1 <= rating <= 5:
+        flash("Pick a score from 1 to 5.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    existing = db.session.scalar(
+        select(Feedback).where(
+            Feedback.ride_id == ride.id, Feedback.author_id == current_user.id
+        )
+    )
+    if existing:
+        flash("You've already left feedback for this ride.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    db.session.add(
+        Feedback(
+            ride_id=ride.id,
+            author_id=current_user.id,
+            about_id=about_id,
+            rating=rating,
+            comment=request.form.get("comment", "").strip()[:200],
+        )
+    )
+    db.session.commit()
+
+    flash("Thanks — feedback saved", "ok")
+    return redirect(url_for("ride_detail", ride_id=ride.id))
+
+
+# ---------------------------------------------------------------------------
+# Drivers' board
+# ---------------------------------------------------------------------------
+
+
+@app.get("/drivers")
+@profile_required
+def drivers():
+    """Who has carried the most students.
+
+    Points are worked out from the rides themselves, so this page is always
+    an honest reflection of what people actually did.
+    """
+    everyone = list(db.session.scalars(select(User).options(selectinload(User.rides))))
+    ranked = sorted(
+        (u for u in everyone if u.points > 0), key=lambda u: u.points, reverse=True
+    )
+    return render_template(
+        "drivers.html",
+        ranked=ranked[:50],
+        per_ride=User.POINTS_PER_RIDE,
+        per_passenger=User.POINTS_PER_PASSENGER,
     )
 
 

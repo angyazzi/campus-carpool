@@ -11,6 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    {% block head %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   </head>
   <body>
@@ -37,6 +38,8 @@
               My rides
               {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
             </a>
+            <a href="{{ url_for('drivers') }}"
+               {% if request.endpoint == 'drivers' %}class="is-active" aria-current="page"{% endif %}>Drivers</a>
             <a href="{{ url_for('my_profile') }}"
                {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
 

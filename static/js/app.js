@@ -1,31 +1,115 @@
 // ---------------------------------------------------------------------------
 // Behaviour used across the site.
 //
-// The site works completely without JavaScript — every action is a normal
-// form post, and every page renders fully on the server. Everything here is
-// polish layered on top.
+// The site works completely without JavaScript — every page renders on the
+// server and every action is a normal form post. Everything here is polish.
 // ---------------------------------------------------------------------------
 
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------------------
-// 1. The burger menu
+// 1. The landing sequence
+//
+// The car drives in from the right. When it parks, the headline rises a line
+// at a time, then the lede, then the search bar. One timeline, so the order
+// can never fall out of step.
 // ---------------------------------------------------------------------------
 
-const burger = document.getElementById("burger");
-const navMenu = document.getElementById("nav-menu");
+function runHeroSequence() {
+  const hero = document.querySelector(".hero");
+  if (!hero) return false;
 
-if (burger && navMenu) {
-  const setOpen = (open) => {
-    burger.setAttribute("aria-expanded", String(open));
-    navMenu.classList.toggle("is-open", open);
-  };
+  const steps = [...hero.querySelectorAll("[data-step]")].sort(
+    (a, b) => Number(a.dataset.step) - Number(b.dataset.step)
+  );
 
-  burger.addEventListener("click", () => {
-    setOpen(burger.getAttribute("aria-expanded") !== "true");
+  // Reduced motion: no drive-in, no stagger. Everything is simply there.
+  if (reduced) {
+    document.body.classList.add("parked");
+    steps.forEach((el) => el.classList.add("in"));
+    return true;
+  }
+
+  // Wheels turning, lane markings flowing.
+  document.body.classList.add("driving");
+
+  requestAnimationFrame(() => {
+    // Next frame, so the browser has the start position before it animates.
+    document.body.classList.add("parked");
   });
 
-  // Tapping anywhere else, or pressing Escape, closes it.
+  const DRIVE_MS = 1750; // matches the transition in the stylesheet
+  const GAP_MS = 110;
+
+  window.setTimeout(() => {
+    document.body.classList.remove("driving");
+    steps.forEach((el, i) => {
+      window.setTimeout(() => el.classList.add("in"), i * GAP_MS);
+    });
+  }, DRIVE_MS - 500); // the text starts as the car is settling, not after
+
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Everything else with .r reveals on scroll
+// ---------------------------------------------------------------------------
+
+function revealOnScroll() {
+  // Anything in the hero is handled by the sequence above.
+  const items = [...document.querySelectorAll(".r, .reveal")].filter(
+    (el) => !el.closest(".hero")
+  );
+  if (!items.length) return;
+
+  if (reduced || !("IntersectionObserver" in window)) {
+    items.forEach((el) => el.classList.add("in", "is-visible"));
+    return;
+  }
+
+  const watcher = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        // Stagger anything that shares a parent, so a row of cards arrives
+        // one after another rather than all at once.
+        const siblings = [...entry.target.parentElement.children].filter((el) =>
+          el.classList.contains("r") || el.classList.contains("reveal")
+        );
+        const place = Math.max(0, siblings.indexOf(entry.target));
+
+        window.setTimeout(
+          () => entry.target.classList.add("in", "is-visible"),
+          place * 85
+        );
+        watcher.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -60px 0px", threshold: 0.08 }
+  );
+
+  items.forEach((el) => watcher.observe(el));
+}
+
+// ---------------------------------------------------------------------------
+// 3. The burger menu
+// ---------------------------------------------------------------------------
+
+function wireBurger() {
+  const burger = document.getElementById("burger");
+  const menu = document.getElementById("nav-menu");
+  if (!burger || !menu) return;
+
+  const setOpen = (open) => {
+    burger.setAttribute("aria-expanded", String(open));
+    menu.classList.toggle("is-open", open);
+  };
+
+  burger.addEventListener("click", () =>
+    setOpen(burger.getAttribute("aria-expanded") !== "true")
+  );
+
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".nav")) setOpen(false);
   });
@@ -36,7 +120,7 @@ if (burger && navMenu) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Two-tap confirmation for anything that can't be undone
+// 4. Two-tap confirmation for anything that can't be undone
 //
 // Used instead of a browser pop-up, which is jarring on a phone.
 // ---------------------------------------------------------------------------
@@ -44,7 +128,6 @@ if (burger && navMenu) {
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-confirm]");
   if (!button) return;
-
   if (button.dataset.armed === "yes") return; // second tap: let it through
 
   event.preventDefault();
@@ -53,8 +136,7 @@ document.addEventListener("click", (event) => {
   button.dataset.armed = "yes";
   button.textContent = "Tap again to confirm";
 
-  // Change your mind by waiting: the button goes back to normal.
-  setTimeout(() => {
+  window.setTimeout(() => {
     if (button.dataset.armed === "yes") {
       button.dataset.armed = "";
       button.textContent = original;
@@ -63,63 +145,67 @@ document.addEventListener("click", (event) => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Cards arrive as you scroll to them
+// 5. Numbers count up when they come into view
 // ---------------------------------------------------------------------------
 
-const revealables = document.querySelectorAll(".reveal");
-
-if (revealables.length && !reducedMotion && "IntersectionObserver" in window) {
-  const watcher = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-visible");
-        watcher.unobserve(entry.target); // only ever animate in once
-      });
-    },
-    { rootMargin: "0px 0px -40px 0px" }
-  );
-  revealables.forEach((el) => watcher.observe(el));
-} else {
-  // No observer, or the student prefers less motion: just show them.
-  revealables.forEach((el) => el.classList.add("is-visible"));
-}
-
-// ---------------------------------------------------------------------------
-// 4. The hero numbers count up
-//
-// These are real counts from the database, rendered into data-count.
-// ---------------------------------------------------------------------------
-
-document.querySelectorAll(".stat-num[data-count]").forEach((el) => {
+function countUp(el) {
   const target = Number(el.dataset.count) || 0;
 
-  if (reducedMotion || target === 0) {
+  if (reduced || target === 0) {
     el.textContent = String(target);
     return;
   }
 
-  const duration = 900;
+  const duration = 1000;
   const started = performance.now();
 
   const step = (now) => {
     const progress = Math.min(1, (now - started) / duration);
-    // Ease out, so it slows as it lands on the real number.
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased = 1 - Math.pow(1 - progress, 3); // slows as it lands
     el.textContent = String(Math.round(target * eased));
     if (progress < 1) requestAnimationFrame(step);
   };
 
   requestAnimationFrame(step);
-});
+}
+
+function wireCounters() {
+  const numbers = document.querySelectorAll("[data-count]");
+  if (!numbers.length) return;
+
+  if (!("IntersectionObserver" in window)) {
+    numbers.forEach(countUp);
+    return;
+  }
+
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      countUp(entry.target);
+      watcher.unobserve(entry.target);
+    });
+  });
+
+  numbers.forEach((el) => watcher.observe(el));
+}
 
 // ---------------------------------------------------------------------------
-// 5. Fade the confirmation messages out
+// 6. Toasts fade out
 // ---------------------------------------------------------------------------
 
-document.querySelectorAll(".toast").forEach((toast) => {
-  setTimeout(() => {
-    toast.classList.add("is-leaving");
-    setTimeout(() => toast.remove(), 250);
-  }, 2800);
-});
+function wireToasts() {
+  document.querySelectorAll(".toast").forEach((toast) => {
+    window.setTimeout(() => {
+      toast.classList.add("is-leaving");
+      window.setTimeout(() => toast.remove(), 250);
+    }, 3000);
+  });
+}
+
+// ---------------------------------------------------------------------------
+
+runHeroSequence();
+revealOnScroll();
+wireBurger();
+wireCounters();
+wireToasts();

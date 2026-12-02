@@ -80,16 +80,33 @@
       </div>
     {% else %}
       {% if filtered %}
-        <div class="empty">
-          <h2>Nothing matches that</h2>
-          <p>Try a different place, or clear the date.</p>
-          <a class="btn btn-ghost" href="{{ url_for('board') }}">Clear filters</a>
+        <div class="empty empty-rich">
+          <div class="empty-art" aria-hidden="true">
+            <span class="empty-road"></span>
+            <span class="empty-car"></span>
+          </div>
+          <h2>No rides down that road yet</h2>
+          <p>Nothing matches what you searched. Try another place, or clear the date.</p>
+          <div class="row">
+            <a class="btn btn-primary" href="{{ url_for('board') }}">Clear filters</a>
+            <a class="btn btn-ghost" href="{{ url_for('post_ride') }}">Post one yourself</a>
+          </div>
         </div>
       {% else %}
-        <div class="empty">
-          <h2>No rides yet — be the first to post one!</h2>
-          <p>If you're driving to campus this week, put your spare seats on the board.</p>
-          <a class="btn btn-gold" href="{{ url_for('post_ride') }}">Post a ride</a>
+        <div class="empty empty-rich">
+          <div class="empty-art" aria-hidden="true">
+            <span class="empty-road"></span>
+            <span class="empty-car"></span>
+          </div>
+          <h2>The road's empty — be the first out</h2>
+          <p>
+            Nobody has posted a ride yet. If you're driving to Kaslik or Zahlé
+            this week, put your spare seats here and earn points for it.
+          </p>
+          <div class="row">
+            <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+            <a class="btn btn-ghost" href="{{ url_for('drivers') }}">See how points work</a>
+          </div>
         </div>
       {% endif %}
     {% endfor %}

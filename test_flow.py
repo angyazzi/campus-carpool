@@ -175,7 +175,70 @@ board = rider.get("/board").get_data(as_text=True)
 # Look for the card's link, not the word "Jounieh" — that also appears in
 # the search box's placeholder text.
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
-check("empty board shows its empty state", "be the first to post one" in board)
+check("empty board shows its empty state", "be the first out" in board)
+
+print("\n=== map pins ===")
+t = token(driver, "/post")
+r = driver.post("/post", data={
+    "csrf_token": t, "from_place": "Zouk Mosbeh", "to_place": "USEK Kaslik",
+    "date": "2027-07-01", "time": "08:00", "seats": "2", "note": "",
+    "from_lat": "33.9700", "from_lng": "35.6150",
+    "to_lat": "33.9775", "to_lng": "35.6164",
+}, follow_redirects=True)
+html = r.get_data(as_text=True)
+check("a pinned ride shows a map", 'id="ride-map"' in html)
+check("the map carries both pins", 'data-from-lat="33.97"' in html and 'data-to-lat="33.9775"' in html)
+
+t = token(driver, "/post")
+r = driver.post("/post", data={
+    "csrf_token": t, "from_place": "Jbeil", "to_place": "USEK Kaslik",
+    "date": "2027-07-02", "time": "08:00", "seats": "1", "note": "",
+    "from_lat": "33.97", "from_lng": "", "to_lat": "", "to_lng": "",
+}, follow_redirects=True)
+check("half a route is discarded, not half-drawn", 'id="ride-map"' not in r.get_data(as_text=True))
+
+print("\n=== live location ===")
+RIDE = 2  # the pinned ride
+j = rider.get(f"/ride/{RIDE}/live.json").get_json()
+check("not live until the driver switches it on", j == {"live": False}, str(j))
+
+t = token(outsider, f"/ride/{RIDE}")
+r = outsider.post(f"/ride/{RIDE}/live", data={"csrf_token": t, "on": "1"})
+check("a stranger cannot switch on someone's location", r.status_code == 403, f"got {r.status_code}")
+
+t = token(driver, f"/ride/{RIDE}")
+driver.post(f"/ride/{RIDE}/live", data={"csrf_token": t, "on": "1"}, follow_redirects=True)
+t = token(driver, f"/ride/{RIDE}")
+r = driver.post(f"/ride/{RIDE}/ping", json={"lat": 33.972, "lng": 35.616},
+                headers={"X-CSRF-Token": t})
+check("the driver can report a position", r.get_json() == {"ok": True}, str(r.get_json()))
+
+to = token(outsider, f"/ride/{RIDE}")
+r = outsider.post(f"/ride/{RIDE}/ping", json={"lat": 1, "lng": 1},
+                  headers={"X-CSRF-Token": to})
+check("nobody else can report a position", r.status_code == 403, f"got {r.status_code}")
+
+r = driver.post(f"/ride/{RIDE}/ping", json={"lat": 999, "lng": 0},
+                headers={"X-CSRF-Token": t})
+check("a nonsense position is refused", r.status_code == 400, f"got {r.status_code}")
+
+j = rider.get(f"/ride/{RIDE}/live.json").get_json()
+check("students can watch a live ride", j.get("live") and abs(j["lat"] - 33.972) < 0.001, str(j))
+
+t = token(driver, f"/ride/{RIDE}")
+driver.post(f"/ride/{RIDE}/live", data={"csrf_token": t, "on": "0"}, follow_redirects=True)
+j = rider.get(f"/ride/{RIDE}/live.json").get_json()
+check("switching off hides the position again", j == {"live": False}, str(j))
+
+print("\n=== points ===")
+html = driver.get("/drivers").get_data(as_text=True)
+check("drivers board loads", "Who's doing the driving" in html)
+check("nobody has points before a ride has run", "No points on the board yet" in html)
+
+print("\n=== feedback ===")
+t = token(rider, "/ride/1")
+r = rider.post("/ride/1/feedback", data={"csrf_token": t, "about_id": 1, "rating": 5})
+check("cannot review a ride you were rejected from", r.status_code == 403, f"got {r.status_code}")
 
 print("\n=== past rides ===")
 t = token(driver, "/post")

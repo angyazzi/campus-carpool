@@ -63,6 +63,62 @@ class User(UserMixin, db.Model):
     seat_requests = db.relationship(
         "SeatRequest", back_populates="passenger", cascade="all, delete-orphan"
     )
+    ratings_received = db.relationship(
+        "Feedback",
+        foreign_keys="Feedback.about_id",
+        back_populates="about",
+        cascade="all, delete-orphan",
+    )
+
+    # -- driver points ------------------------------------------------------
+    #
+    # Earned for driving, not for riding, because the point of the scheme is
+    # to thank the students who carry other people. Worked out from the rides
+    # themselves rather than stored in a column, so the total can never drift
+    # away from what actually happened.
+
+    POINTS_PER_RIDE = 10
+    POINTS_PER_PASSENGER = 15
+
+    @property
+    def rides_driven(self):
+        """Rides I posted that actually ran — departed and not called off."""
+        return [r for r in self.rides if r.state == "completed"]
+
+    @property
+    def passengers_carried(self):
+        return sum(len(r.accepted_requests()) for r in self.rides_driven)
+
+    @property
+    def points(self):
+        return (
+            len(self.rides_driven) * self.POINTS_PER_RIDE
+            + self.passengers_carried * self.POINTS_PER_PASSENGER
+        )
+
+    @property
+    def tier(self):
+        """A name for the points total, so the number means something."""
+        points = self.points
+        if points >= 500:
+            return "Gold driver"
+        if points >= 250:
+            return "Silver driver"
+        if points >= 100:
+            return "Bronze driver"
+        if points > 0:
+            return "On the road"
+        return "New here"
+
+    @property
+    def rating(self):
+        """Average score out of 5, or None if nobody has rated them yet."""
+        scores = [f.rating for f in self.ratings_received]
+        return round(sum(scores) / len(scores), 1) if scores else None
+
+    @property
+    def rating_count(self):
+        return len(self.ratings_received)
 
     # -- passwords ----------------------------------------------------------
 
@@ -126,6 +182,20 @@ class Ride(db.Model):
     seats_total = db.Column(db.Integer, nullable=False)
     note = db.Column(db.String(200), default="", nullable=False)
 
+    # Where the two ends actually are, dropped on the map by the driver.
+    # Nullable, because a ride typed without touching the map still works.
+    from_lat = db.Column(db.Float)
+    from_lng = db.Column(db.Float)
+    to_lat = db.Column(db.Float)
+    to_lng = db.Column(db.Float)
+
+    # Live location. Off by default and only ever switched on by the driver
+    # themselves; see share_location() in app.py.
+    live_on = db.Column(db.Boolean, default=False, nullable=False)
+    live_lat = db.Column(db.Float)
+    live_lng = db.Column(db.Float)
+    live_at = db.Column(db.DateTime)
+
     # Only 'open' and 'cancelled' are stored. "Full" and "completed" are
     # worked out below from the seats and the clock, so nothing has to run
     # in the background to keep rides up to date.
@@ -140,6 +210,27 @@ class Ride(db.Model):
         cascade="all, delete-orphan",
         order_by="SeatRequest.created_at",
     )
+    feedback = db.relationship(
+        "Feedback", back_populates="ride", cascade="all, delete-orphan"
+    )
+
+    @property
+    def has_map(self):
+        return None not in (self.from_lat, self.from_lng, self.to_lat, self.to_lng)
+
+    @property
+    def live_age_seconds(self):
+        """How stale the last live position is. None if never sent."""
+        if not self.live_at:
+            return None
+        return int((utcnow() - self.live_at).total_seconds())
+
+    @property
+    def is_live(self):
+        """Sharing on, a position sent, and that position less than two
+        minutes old. A driver who closes the tab goes quiet on his own."""
+        age = self.live_age_seconds
+        return bool(self.live_on and age is not None and age < 120)
 
     # -- seats --------------------------------------------------------------
 
@@ -235,3 +326,39 @@ class SeatRequest(db.Model):
 
     def __repr__(self):
         return f"<SeatRequest ride={self.ride_id} passenger={self.passenger_id} {self.status}>"
+
+
+# ---------------------------------------------------------------------------
+# Feedback
+# ---------------------------------------------------------------------------
+
+
+class Feedback(db.Model):
+    """One student's word on another, after a ride they actually shared.
+
+    Only written once the ride has departed and only between two people who
+    were on it together, so it can't be used to rate a stranger.
+    """
+
+    __tablename__ = "feedback"
+    __table_args__ = (
+        db.UniqueConstraint("ride_id", "author_id", name="one_review_per_ride"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    ride_id = db.Column(db.Integer, db.ForeignKey("rides.id"), nullable=False)
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    about_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+    rating = db.Column(db.Integer, nullable=False)  # 1 to 5
+    comment = db.Column(db.String(200), default="", nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    ride = db.relationship("Ride", back_populates="feedback")
+    author = db.relationship("User", foreign_keys=[author_id])
+    about = db.relationship(
+        "User", foreign_keys=[about_id], back_populates="ratings_received"
+    )
+
+    def __repr__(self):
+        return f"<Feedback ride={self.ride_id} {self.rating}/5>"

@@ -1,170 +1,277 @@
 {% extends "base.html" %}
-{% block title %}USEK Carpool Board — share the drive to Kaslik and Zahlé{% endblock %}
+{% from "_logo.html" import logo %}
+{% block title %}USEK Carpool — share the drive to Kaslik and Zahlé{% endblock %}
 
 {% block body %}
 
-{# ---------------------------------------------------------------------------
-   Hero
-   --------------------------------------------------------------------------- #}
-<section class="hero">
+{# ===========================================================================
+   HERO — the page-load sequence
+   A car drives in from the right and stops. Its headlights sweep the road,
+   and as it settles the headline rises a line at a time, then the lede, then
+   the search bar. Everything is driven by one class on <body> (see app.js),
+   so the order never falls out of step.
+   =========================================================================== #}
+<section class="hero" id="top">
+  <div class="hero-sky" aria-hidden="true"></div>
+
   <div class="shell hero-inner">
-    <span class="eyebrow">Kaslik &amp; Zahlé · Lebanon</span>
+    <span class="eyebrow r" data-step="1">Holy Spirit University of Kaslik</span>
 
-    <h1>At USEK, no one <em>drives alone</em>.</h1>
+    <h1 class="hero-title">
+      <span class="line"><span class="r" data-step="2">At USEK,</span></span>
+      <span class="line"><span class="r" data-step="3">no one drives</span></span>
+      <span class="line"><span class="r gold" data-step="4">alone.</span></span>
+    </h1>
 
-    <p class="hero-lede">
-      Hundreds of students make the same journey every morning, most of them
-      with empty seats. This board puts those seats where other students can
-      find them — and leaves every decision with the driver.
+    <p class="hero-lede r" data-step="5">
+      Hundreds of students make the same journey every morning — most of them
+      with empty seats beside them. Find one, or offer one.
     </p>
 
-    <div class="hero-actions">
-      <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
-      <a class="btn btn-outline-light" href="{{ url_for('login') }}">I already have one</a>
-    </div>
+    {# The search bar lands last, once the sentence has finished. #}
+    <form class="hero-search r" data-step="6" method="get" action="{{ url_for('board') }}">
+      <span class="hero-search-icon" aria-hidden="true">⌕</span>
+      <input type="search" name="q" placeholder="Where are you coming from? Jounieh, Zouk, Chtaura…"
+             aria-label="Search rides by place" />
+      <button class="btn btn-gold-solid" type="submit">Find a ride</button>
+    </form>
 
-    {# The two campuses as one road with a stop at each end. The counts are
-       live, so the first thing you see is the board actually breathing. #}
-    <div class="campus-line">
-      <div class="campus-track" aria-hidden="true"></div>
-      <div class="campus-car" aria-hidden="true"></div>
-      <div class="campus-stops">
-        {% for campus in campuses %}
-          <span class="campus">
-            <span class="campus-dot" aria-hidden="true"></span>
-            <span class="campus-name">{{ campus.short }}</span>
-            <span class="campus-count">
-              {{ campus.count }} ride{{ "" if campus.count == 1 else "s" }} up
-            </span>
-          </span>
-        {% endfor %}
-      </div>
-    </div>
-
-    <a class="scroll-cue" href="#how">How it works<span aria-hidden="true">↓</span></a>
-  </div>
-</section>
-
-
-{# ---------------------------------------------------------------------------
-   How it works — genuinely a sequence, so genuinely numbered
-   --------------------------------------------------------------------------- #}
-<section class="section" id="how">
-  <div class="shell">
-    <div class="section-head">
-      <span class="label">How it works</span>
-      <h2>Three steps, and the driver has the last word.</h2>
-      <p>
-        No bidding, no queue, no first-come-first-served. A driver sees who is
-        asking before anyone gets a seat.
-      </p>
-    </div>
-
-    <div class="steps">
-      <div class="step reveal" style="--i: 0">
-        <h3>Someone posts a ride</h3>
-        <p>
-          A student driving to Kaslik or Zahlé says when they're leaving, where
-          from, and how many seats are going spare.
-        </p>
-      </div>
-      <div class="step reveal" style="--i: 1">
-        <h3>You ask for a seat</h3>
-        <p>
-          Send a request with a short message — where you can meet, what time
-          suits. Your request waits; it does not reserve anything.
-        </p>
-      </div>
-      <div class="step reveal" style="--i: 2">
-        <h3>The driver decides</h3>
-        <p>
-          They read your profile — name, major, year, bio — and accept or
-          decline. Only then do the two of you exchange numbers.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-{# ---------------------------------------------------------------------------
-   The two campuses
-   --------------------------------------------------------------------------- #}
-<section class="section section-dark">
-  <div class="shell">
-    <div class="section-head">
-      <span class="label">Two campuses</span>
-      <h2>Kaslik and Zahlé, on one board.</h2>
-      <p>
-        Whichever campus you're heading to, the rides going your way are in the
-        same place — filtered down to your road in one tap.
-      </p>
-    </div>
-
-    <div class="campus-cards">
+    <div class="hero-quick r" data-step="7">
+      <span class="muted-light small">Heading to</span>
       {% for campus in campuses %}
-        <a class="campus-card reveal" style="--i: {{ loop.index0 }}"
-           href="{{ url_for('signup') }}">
-          <span class="label">{{ campus.region }}</span>
-          <h3>{{ campus.name }}</h3>
-          <p>{{ campus.blurb }}</p>
-          <span class="big">{{ campus.count }}</span>
-          <p>ride{{ "" if campus.count == 1 else "s" }} on the board right now</p>
+        <a class="quick-chip" href="{{ url_for('board', q=campus.short) }}">
+          {{ campus.name }}
+          <strong>{{ campus.count }}</strong>
         </a>
       {% endfor %}
     </div>
   </div>
+
+  {# The road and the car. Decoration, so hidden from screen readers. #}
+  <div class="hero-road" aria-hidden="true">
+    <div class="road-surface"></div>
+    <div class="road-line"></div>
+    <div class="car-track">
+      {% include "_car.html" %}
+    </div>
+  </div>
+
+  <a class="scroll-cue r" data-step="8" href="#how">
+    Scroll<span aria-hidden="true">↓</span>
+  </a>
 </section>
 
 
-{# ---------------------------------------------------------------------------
-   The privacy promise — the part worth being loud about
-   --------------------------------------------------------------------------- #}
-<section class="section">
-  <div class="shell promise">
-    <div>
-      <span class="label">Your number</span>
-      <h2 style="margin-top: 10px; font-size: clamp(1.7rem, 3.4vw, 2.4rem)">
-        Nobody gets your phone number by browsing.
-      </h2>
-      <p style="margin-top: 16px; color: var(--muted); font-size: 1.0625rem">
-        A phone number is never on the board, never on a profile, and never in
-        the page before it is allowed to be. The server checks that two students
-        are actually on the same ride through an accepted request — and if the
-        passenger later cancels, the number stops being shared again.
+{# ===========================================================================
+   MARQUEE — a moving band of the places students actually travel from
+   =========================================================================== #}
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-row">
+    {% for i in range(2) %}
+      <span>Jounieh</span><span class="dot">•</span>
+      <span>Zouk Mosbeh</span><span class="dot">•</span>
+      <span>Kaslik</span><span class="dot">•</span>
+      <span>Jbeil</span><span class="dot">•</span>
+      <span>Chtaura</span><span class="dot">•</span>
+      <span>Zahlé</span><span class="dot">•</span>
+      <span>Ballouneh</span><span class="dot">•</span>
+      <span>Adonis</span><span class="dot">•</span>
+      <span>Ksara</span><span class="dot">•</span>
+      <span>Dbayeh</span><span class="dot">•</span>
+    {% endfor %}
+  </div>
+</div>
+
+
+{# ===========================================================================
+   HOW IT WORKS — a real sequence, so really numbered
+   =========================================================================== #}
+<section class="section" id="how">
+  <div class="shell">
+    <div class="section-head">
+      <span class="label r">How it works</span>
+      <h2 class="r">Three steps, and the driver has the last word.</h2>
+      <p class="r">
+        No bidding, no queue, nothing automatic. A driver sees exactly who is
+        asking before anybody gets a seat.
       </p>
-      <div class="row" style="margin-top: 26px">
-        <a class="btn btn-primary" href="{{ url_for('signup') }}">Get started</a>
-      </div>
     </div>
 
-    <div class="promise-visual" aria-hidden="true">
-      <div class="promise-row">
-        <span>Browsing the board</span>
-        <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
-      </div>
-      <div class="promise-row">
-        <span>Request sent, waiting</span>
-        <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
-      </div>
-      <div class="promise-row is-open">
-        <span><strong>Driver accepted you</strong></span>
-        <span class="promise-num">+961 71 541 678</span>
+    <div class="steps">
+      <article class="step r" style="--i: 0">
+        <div class="step-art" aria-hidden="true">
+          <div class="art-card art-ride">
+            <span class="art-route"><i></i><b></b><i class="end"></i></span>
+            <span class="art-line w70"></span>
+            <span class="art-line w40"></span>
+            <span class="art-pips"><u></u><u></u><u class="off"></u></span>
+          </div>
+        </div>
+        <h3>Someone posts a ride</h3>
+        <p>
+          A student driving to Kaslik or Zahlé drops two pins on the map, says
+          when they're leaving, and how many seats are spare.
+        </p>
+      </article>
+
+      <article class="step r" style="--i: 1">
+        <div class="step-art" aria-hidden="true">
+          <div class="art-card art-ask">
+            <span class="art-bubble">I'll be at the Jounieh bridge ✌︎</span>
+            <span class="art-chip pending">Pending</span>
+          </div>
+        </div>
+        <h3>You ask for a seat</h3>
+        <p>
+          Send a short message — where you can meet, what time suits. Your
+          request waits. It does not reserve anything.
+        </p>
+      </article>
+
+      <article class="step r" style="--i: 2">
+        <div class="step-art" aria-hidden="true">
+          <div class="art-card art-decide">
+            <span class="art-face">RS</span>
+            <span class="art-line w60"></span>
+            <span class="art-buttons">
+              <b class="yes">Accept</b><b class="no">Reject</b>
+            </span>
+          </div>
+        </div>
+        <h3>The driver decides</h3>
+        <p>
+          They read your profile — name, major, year, bio — then accept or
+          decline. Only then do the two of you swap numbers.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+{# ===========================================================================
+   LIVE MAP — the feature worth showing off
+   =========================================================================== #}
+<section class="section section-dark split" id="live">
+  <div class="shell split-grid">
+    <div class="split-copy">
+      <span class="label r">Live on the map</span>
+      <h2 class="r">Watch the car coming before you ask.</h2>
+      <p class="r">
+        A driver can switch on live location for a single ride. While it's on,
+        you can see where they are on the road and decide whether their route
+        really passes your corner.
+      </p>
+      <ul class="ticks r">
+        <li>Two pins on a map instead of a guessed address</li>
+        <li>Off by default — the driver turns it on, per ride</li>
+        <li>Goes quiet by itself two minutes after the last update</li>
+        <li>No history is kept, only the latest point</li>
+      </ul>
+      <a class="btn btn-light r" href="{{ url_for('signup') }}">Try it</a>
+    </div>
+
+    {# A small faked map, purely illustrative. Hidden from screen readers. #}
+    <div class="split-art r" aria-hidden="true">
+      <div class="mini-map">
+        <span class="mini-grid"></span>
+        <svg class="mini-route" viewBox="0 0 300 220" fill="none">
+          <path d="M34 186C70 150 92 150 126 120S182 64 258 44" stroke="#c9a24d"
+                stroke-width="3" stroke-linecap="round" stroke-dasharray="6 7"/>
+        </svg>
+        <span class="mini-pin start">Jounieh</span>
+        <span class="mini-pin end">USEK</span>
+        <span class="mini-car"></span>
+        <span class="mini-chip">● Live · 2 min ago</span>
       </div>
     </div>
   </div>
 </section>
 
 
-{# ---------------------------------------------------------------------------
-   Closing
-   --------------------------------------------------------------------------- #}
+{# ===========================================================================
+   POINTS — the reward scheme
+   =========================================================================== #}
+<section class="section" id="points">
+  <div class="shell split-grid reverse">
+    <div class="split-art r" aria-hidden="true">
+      <div class="points-card">
+        <span class="label">Driver standing</span>
+        <span class="points-total"><b>{{ top_points }}</b> pts</span>
+        <div class="points-bar"><i style="width: 72%"></i></div>
+        <div class="points-rows">
+          <span><em>Rides driven</em><b>+{{ per_ride }} each</b></span>
+          <span><em>Students carried</em><b>+{{ per_passenger }} each</b></span>
+        </div>
+        <div class="tier-row">
+          <span class="tier">Bronze</span>
+          <span class="tier">Silver</span>
+          <span class="tier is-on">Gold</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-copy">
+      <span class="label r">Points &amp; recognition</span>
+      <h2 class="r">Driving other people should count for something.</h2>
+      <p class="r">
+        Every completed ride earns {{ per_ride }} points, and every student
+        carried earns {{ per_passenger }} more. The totals are worked out from
+        the rides themselves, so nobody can inflate them — and at the end of
+        the year the university has a clean list of who actually did the
+        driving.
+      </p>
+      <a class="btn btn-primary r" href="{{ url_for('signup') }}">Start earning</a>
+    </div>
+  </div>
+</section>
+
+
+{# ===========================================================================
+   PRIVACY
+   =========================================================================== #}
+<section class="section section-tint">
+  <div class="shell split-grid">
+    <div class="split-copy">
+      <span class="label r">Your number</span>
+      <h2 class="r">Nobody gets your phone number by browsing.</h2>
+      <p class="r">
+        A number is never on the board, never on a profile, and never in the
+        page before it is allowed to be. The server checks that two students
+        are genuinely on the same ride through an accepted request — and if
+        the passenger cancels, it stops being shared again.
+      </p>
+    </div>
+
+    <div class="split-art r">
+      <div class="promise-visual" aria-hidden="true">
+        <div class="promise-row">
+          <span>Browsing the board</span>
+          <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
+        </div>
+        <div class="promise-row">
+          <span>Request sent, waiting</span>
+          <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
+        </div>
+        <div class="promise-row is-open">
+          <span><strong>Driver accepted you</strong></span>
+          <span class="promise-num">+961 71 541 678</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{# ===========================================================================
+   CLOSING
+   =========================================================================== #}
 <section class="cta-band">
   <div class="shell">
-    <span class="label" style="color: var(--gold)">Free for USEK students</span>
-    <h2>There's a seat going your way tomorrow morning.</h2>
-    <p>Make an account, fill in your profile, and ask for it.</p>
-    <div class="row">
+    <span class="label r">Free for USEK students</span>
+    <h2 class="r">There's a seat going your way tomorrow morning.</h2>
+    <p class="r">Make an account, fill in your profile, and ask for it.</p>
+    <div class="row r">
       <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
       <a class="btn btn-outline-light" href="{{ url_for('login') }}">Log in</a>
     </div>
@@ -173,7 +280,10 @@
 
 <footer class="footer">
   <div class="shell">
-    <span>USEK Carpool Board · Holy Spirit University of Kaslik</span>
+    <span class="footer-brand">
+      {{ logo("light", 28) }}
+      USEK Carpool · Kaslik &amp; Zahlé
+    </span>
     <span>A student project — not an official USEK service.</span>
   </div>
 </footer>

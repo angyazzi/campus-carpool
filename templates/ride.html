@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% from "_macros.html" import route, badge, seat_pips, avatar %}
-{% block title %}{{ ride.from_place }} → {{ ride.to_place }} · Campus Carpool{% endblock %}
+{% block title %}{{ ride.from_place }} → {{ ride.to_place }} · USEK Carpool{% endblock %}
+
+{% block head %}
+{% if ride.has_map %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endif %}
+{% endblock %}
 
 {% block body %}
 <main class="page">
@@ -47,6 +53,70 @@
       {% endif %}
     </div>
   </div>
+
+  {# The route on a map, if the driver pinned it. #}
+  {% if ride.has_map %}
+    <div class="card" style="margin-top: 14px; padding: 14px">
+      {% if ride.is_live and not ride.has_departed %}
+        <div class="live-banner" id="live-banner">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>
+            <strong>{{ ride.driver.first_name }} is on the road</strong>
+            — position updated <span data-live-age>just now</span>
+          </span>
+        </div>
+      {% else %}
+        <div class="live-banner" id="live-banner" hidden>
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>
+            <strong>{{ ride.driver.first_name }} is on the road</strong>
+            — position updated <span data-live-age>just now</span>
+          </span>
+        </div>
+      {% endif %}
+
+      <div class="map map-ride" id="ride-map"
+           data-from-lat="{{ ride.from_lat }}" data-from-lng="{{ ride.from_lng }}"
+           data-to-lat="{{ ride.to_lat }}" data-to-lng="{{ ride.to_lng }}"
+           data-from-name="{{ ride.from_place }}" data-to-name="{{ ride.to_place }}"
+           {% if not ride.has_departed %}data-live-url="{{ url_for('live_position', ride_id=ride.id) }}"{% endif %}></div>
+    </div>
+  {% endif %}
+
+  {# The driver's own live-location switch. #}
+  {% if i_am_driver and not ride.has_departed and ride.status != 'cancelled' %}
+    <div class="card live-card" style="margin-top: 14px">
+      <div class="spread">
+        <div>
+          <span class="label">Live location</span>
+          <h3 style="margin-top: 4px">
+            {{ "You're sharing" if ride.live_on else "Off" }}
+          </h3>
+        </div>
+        <form method="post" action="{{ url_for('toggle_live', ride_id=ride.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="on" value="{{ '0' if ride.live_on else '1' }}" />
+          <button class="btn btn-sm {{ 'btn-danger' if ride.live_on else 'btn-primary' }}"
+                  type="submit">
+            {{ "Stop sharing" if ride.live_on else "Share my location" }}
+          </button>
+        </form>
+      </div>
+
+      {% if ride.live_on %}
+        <p class="hint" id="broadcast-note">Starting…</p>
+        <div id="broadcast"
+             data-ping-url="{{ url_for('ping_location', ride_id=ride.id) }}"
+             data-csrf="{{ csrf_token }}"></div>
+      {% else %}
+        <p class="hint">
+          Students can watch you approach and judge whether your road passes
+          their corner. Only the latest point is kept, and it goes quiet two
+          minutes after you close this page.
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
   </div>
 
   {# ---------------------------------------------------------------------
@@ -346,7 +416,102 @@
     {% endif %}
 
   {% endif %}
+
+  {# --- Feedback, once the ride has actually run ------------------------- #}
+
+  {% if reviewable and not already_reviewed %}
+    <div class="card">
+      <span class="label">How did it go?</span>
+      <h2 style="margin: 6px 0 14px">Leave feedback</h2>
+      <form method="post" action="{{ url_for('leave_feedback', ride_id=ride.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+        {% if reviewable|length > 1 %}
+          <label class="field">
+            <span>Who are you rating?</span>
+            <select name="about_id" required>
+              {% for person in reviewable %}
+                <option value="{{ person.id }}">{{ person.full_name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        {% else %}
+          <input type="hidden" name="about_id" value="{{ reviewable[0].id }}" />
+          <p class="muted small" style="margin-bottom: 12px">
+            Rating {{ reviewable[0].full_name }}.
+          </p>
+        {% endif %}
+
+        {# Radio buttons styled as stars — works with the keyboard and
+           without JavaScript, unlike a row of clickable icons. #}
+        <div class="field">
+          <span>Score</span>
+          <div class="stars">
+            {% for n in [5, 4, 3, 2, 1] %}
+              <input type="radio" name="rating" id="star{{ n }}" value="{{ n }}"
+                     {% if n == 5 %}checked{% endif %} />
+              <label for="star{{ n }}" title="{{ n }} out of 5">★</label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <label class="field">
+          <span>A word about them <span class="muted">(optional)</span></span>
+          <textarea name="comment" maxlength="200"
+                    placeholder="On time, easy ride."></textarea>
+        </label>
+
+        <button class="btn btn-primary" type="submit">Send feedback</button>
+      </form>
+    </div>
+  {% elif already_reviewed %}
+    <div class="card">
+      <span class="label">Your feedback</span>
+      <h2 style="margin: 6px 0 10px">
+        {{ "★" * already_reviewed.rating }}<span class="stars-off">{{ "★" * (5 - already_reviewed.rating) }}</span>
+      </h2>
+      {% if already_reviewed.comment %}
+        <p class="request-msg">{{ already_reviewed.comment }}</p>
+      {% endif %}
+      <p class="hint">Thanks — this counts toward their standing.</p>
+    </div>
+  {% endif %}
+
+  {% if reviews %}
+    <div class="card">
+      <span class="label">What people said</span>
+      <h2 style="margin: 6px 0 12px">Feedback on this ride</h2>
+      {% for review in reviews %}
+        <div class="request">
+          <div class="spread">
+            <span class="driver">
+              {{ avatar(review.author) }}
+              <span class="driver-text">
+                <span class="driver-name">{{ review.author.full_name }}</span>
+                <span class="driver-meta">on {{ review.about.first_name }}</span>
+              </span>
+            </span>
+            <span class="stars-static">
+              {{ "★" * review.rating }}<span class="stars-off">{{ "★" * (5 - review.rating) }}</span>
+            </span>
+          </div>
+          {% if review.comment %}
+            <p class="request-msg">{{ review.comment }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
   </div>
  </div>
 </main>
+{% endblock %}
+
+{% block scripts %}
+{% if ride.has_map %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+{% elif i_am_driver and ride.live_on %}
+  <script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+{% endif %}
 {% endblock %}

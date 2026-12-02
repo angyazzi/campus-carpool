@@ -1,0 +1,31 @@
+{# The USEK Carpool mark.
+
+   Drawn from the university's own logo idea: the "U" of USEK is a road, with
+   a gold kerb and dashed lane markings running through it. Above it, the
+   open-book swoosh. Redrawn as SVG so it scales, stays crisp and can be
+   recoloured for a dark or light background.
+
+   Pass tone="light" on dark backgrounds, tone="dark" on white ones. #}
+
+{% macro logo(tone="light", size=34) -%}
+{% set ink = "#ffffff" if tone == "light" else "#0a2559" %}
+<svg class="logo" width="{{ size }}" height="{{ size }}" viewBox="0 0 48 48"
+     fill="none" role="img" aria-label="USEK Carpool">
+  {# The open book, as three strokes lifting to the right #}
+  <path d="M5 15.5C10.5 11 17 10 23.5 13.5" stroke="{{ ink }}" stroke-width="2.6"
+        stroke-linecap="round" opacity=".95"/>
+  <path d="M25.5 13.5C31 10 37.5 10.5 43 14.5" stroke="{{ ink }}" stroke-width="2.6"
+        stroke-linecap="round" opacity=".7"/>
+  <path d="M27 18.5C32 15.5 37.5 15.5 42.5 18.5" stroke="{{ ink }}" stroke-width="2.2"
+        stroke-linecap="round" opacity=".45"/>
+
+  {# The road U: a gold kerb, dark asphalt, a dashed white centre line #}
+  <path d="M13 23v7a11 11 0 0 0 22 0v-7" stroke="#c9a24d" stroke-width="10"
+        stroke-linecap="round" fill="none"/>
+  <path d="M13 23v7a11 11 0 0 0 22 0v-7" stroke="#20242c" stroke-width="6.4"
+        stroke-linecap="round" fill="none"/>
+  <path d="M13 23v7a11 11 0 0 0 22 0v-7" stroke="#ffffff" stroke-width="1.1"
+        stroke-linecap="round" fill="none"
+        stroke-dasharray="2.4 3.4" opacity=".9"/>
+</svg>
+{%- endmacro %}

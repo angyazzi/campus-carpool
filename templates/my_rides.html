@@ -42,10 +42,20 @@
           </span>
         {% endcall %}
       {% else %}
-        <div class="empty">
-          <h2>You haven't posted a ride yet</h2>
-          <p>Driving to campus? Put your seats on the board.</p>
-          <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+        <div class="empty empty-rich">
+          <div class="empty-art" aria-hidden="true">
+            <span class="empty-road"></span>
+            <span class="empty-car"></span>
+          </div>
+          <h2>You haven't driven anyone yet</h2>
+          <p>
+            Post the drive you're already making. Every completed ride earns
+            points, and every student you carry earns more.
+          </p>
+          <div class="row">
+            <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+            <a class="btn btn-ghost" href="{{ url_for('drivers') }}">See the drivers' board</a>
+          </div>
         </div>
       {% endfor %}
     </div>
@@ -63,10 +73,19 @@
           </span>
         {% endcall %}
       {% else %}
-        <div class="empty">
-          <h2>You haven't asked for a seat yet</h2>
-          <p>Find a ride going your way and send the driver a request.</p>
-          <a class="btn btn-primary" href="{{ url_for('board') }}">Browse the board</a>
+        <div class="empty empty-rich">
+          <div class="empty-art" aria-hidden="true">
+            <span class="empty-road"></span>
+            <span class="empty-car"></span>
+          </div>
+          <h2>No seat requested yet</h2>
+          <p>
+            Find a ride going your way, read the driver's profile, and send
+            them a short message asking to join.
+          </p>
+          <div class="row">
+            <a class="btn btn-primary" href="{{ url_for('board') }}">Browse the board</a>
+          </div>
         </div>
       {% endfor %}
     </div>

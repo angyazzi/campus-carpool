@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Drivers · USEK Carpool{% endblock %}
+
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <span class="label">Points &amp; recognition</span>
+      <h1>Who's doing the driving</h1>
+      <p>
+        {{ per_ride }} points for every ride you complete, {{ per_passenger }}
+        more for every student you carry. Worked out from the rides
+        themselves — there's nothing to game.
+      </p>
+    </div>
+  </div>
+
+  {% if ranked %}
+    {# The top three get a podium; everyone else gets a row. #}
+    <div class="podium">
+      {% for person in ranked[:3] %}
+        <a class="podium-slot place-{{ loop.index }} r"
+           href="{{ url_for('view_profile', user_id=person.id) }}">
+          <span class="podium-rank">{{ loop.index }}</span>
+          {{ avatar(person, large=true) }}
+          <span class="podium-name">{{ person.full_name }}</span>
+          <span class="podium-tier">{{ person.tier }}</span>
+          <span class="podium-points" data-count="{{ person.points }}">0</span>
+          <span class="podium-sub">
+            {{ person.rides_driven|length }} ride{{ "" if person.rides_driven|length == 1 else "s" }}
+            · {{ person.passengers_carried }} carried
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if ranked|length > 3 %}
+      <div class="card" style="margin-top: 22px">
+        <span class="label">Everyone else</span>
+        <div style="margin-top: 10px">
+          {% for person in ranked[3:] %}
+            <div class="request" style="padding: 13px 0">
+              <div class="spread">
+                <span class="driver">
+                  <span class="rank-num">{{ loop.index + 3 }}</span>
+                  {{ avatar(person) }}
+                  <span class="driver-text">
+                    <a class="driver-name" style="text-decoration: none; color: inherit"
+                       href="{{ url_for('view_profile', user_id=person.id) }}">
+                      {{ person.full_name }}
+                    </a>
+                    <span class="driver-meta">
+                      {{ person.rides_driven|length }} ride{{ "" if person.rides_driven|length == 1 else "s" }}
+                      · {{ person.passengers_carried }} carried
+                    </span>
+                  </span>
+                </span>
+                <span class="points-pill">{{ person.points }} pts</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+  {% else %}
+    {# Empty state with something to look at, not just a sentence. #}
+    <div class="empty empty-rich">
+      <div class="empty-art" aria-hidden="true">
+        <span class="empty-road"></span>
+        <span class="empty-car"></span>
+      </div>
+      <h2>No points on the board yet</h2>
+      <p>
+        Points land once a ride has actually departed. Post one, carry a
+        couple of students, and your name appears here.
+      </p>
+      <div class="row" style="justify-content: center">
+        <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
+        <a class="btn btn-ghost" href="{{ url_for('board') }}">Browse the board</a>
+      </div>
+    </div>
+  {% endif %}
+</main>
+{% endblock %}
