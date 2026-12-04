@@ -52,7 +52,30 @@ function runHeroSequence() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Everything else with .r reveals on scroll
+// 2. The nav turns solid once it leaves the hero
+//
+// Over the dark hero the pill is glass. Scroll onto a white section and that
+// same glass would make the links unreadable, so it goes solid navy.
+// ---------------------------------------------------------------------------
+
+function wireNavTone() {
+  const hero = document.querySelector(".hero");
+  const nav = document.querySelector(".nav-over");
+  if (!hero || !nav) return;
+
+  const update = () => {
+    // Solid as soon as the bottom of the hero passes under the pill.
+    const past = hero.getBoundingClientRect().bottom < 90;
+    nav.classList.toggle("is-solid", past);
+  };
+
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+}
+
+// ---------------------------------------------------------------------------
+// 3. Everything else with .r reveals on scroll
 // ---------------------------------------------------------------------------
 
 function revealOnScroll() {
@@ -93,7 +116,7 @@ function revealOnScroll() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. The burger menu
+// 4. The burger menu
 // ---------------------------------------------------------------------------
 
 function wireBurger() {
@@ -120,7 +143,7 @@ function wireBurger() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Two-tap confirmation for anything that can't be undone
+// 5. Two-tap confirmation for anything that can't be undone
 //
 // Used instead of a browser pop-up, which is jarring on a phone.
 // ---------------------------------------------------------------------------
@@ -145,7 +168,7 @@ document.addEventListener("click", (event) => {
 });
 
 // ---------------------------------------------------------------------------
-// 5. Numbers count up when they come into view
+// 6. Numbers count up when they come into view
 // ---------------------------------------------------------------------------
 
 function countUp(el) {
@@ -190,7 +213,7 @@ function wireCounters() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Toasts fade out
+// 7. Toasts fade out
 // ---------------------------------------------------------------------------
 
 function wireToasts() {
@@ -205,6 +228,7 @@ function wireToasts() {
 // ---------------------------------------------------------------------------
 
 runHeroSequence();
+wireNavTone();
 revealOnScroll();
 wireBurger();
 wireCounters();

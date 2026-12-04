@@ -236,6 +236,15 @@ a {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.2);
   box-shadow: none;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Scrolled past the hero onto a light section, glass would be unreadable,
+   so it goes solid. Added by app.js. */
+.nav-over.is-solid {
+  background: rgba(10, 37, 89, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px -26px rgba(6, 26, 63, 0.9);
 }
 
 .brand {
@@ -1172,7 +1181,8 @@ body.parked .car-beam {
 
 .mini-map {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 300 / 220;
+  max-height: 380px;
   border-radius: var(--radius);
   background: #0d2244;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1215,34 +1225,6 @@ body.parked .car-beam {
 .mini-pin.end {
   right: 7%;
   top: 11%;
-}
-
-.mini-car {
-  position: absolute;
-  width: 13px;
-  height: 13px;
-  border-radius: 999px;
-  background: var(--gold);
-  box-shadow: 0 0 0 6px rgba(201, 162, 77, 0.25);
-  offset-path: path("M34 186C70 150 92 150 126 120S182 64 258 44");
-  animation: drive-path 7s ease-in-out infinite, blip 1.8s ease-in-out infinite;
-}
-
-@keyframes drive-path {
-  0%,
-  6% {
-    offset-distance: 0%;
-  }
-  70%,
-  100% {
-    offset-distance: 100%;
-  }
-}
-
-@keyframes blip {
-  50% {
-    box-shadow: 0 0 0 11px rgba(201, 162, 77, 0.08);
-  }
 }
 
 .mini-chip {
@@ -2655,7 +2637,7 @@ legend {
   .empty-road,
   .empty-car,
   .marquee-row,
-  .mini-car,
+  .mini-driver,
   .road-line,
   .car-body,
   .wheel {
@@ -2664,6 +2646,12 @@ legend {
 
   .empty-car {
     left: 44%;
+  }
+
+  /* SVG animateMotion ignores the media query, so hide the travelling
+     marker rather than leave it moving. */
+  .mini-driver {
+    display: none;
   }
 
   .r {
