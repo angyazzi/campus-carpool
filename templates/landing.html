@@ -168,7 +168,7 @@
         <li>Goes quiet by itself two minutes after the last update</li>
         <li>No history is kept, only the latest point</li>
       </ul>
-      <a class="btn btn-light r" href="{{ url_for('signup') }}">Try it</a>
+      <a class="btn btn-light r" href="{{ url_for('post_ride') if current_user.is_authenticated else url_for('signup') }}">Try it</a>
     </div>
 
     {# A small faked map, purely illustrative. Hidden from screen readers. #}
@@ -221,7 +221,7 @@
         the year the university has a clean list of who actually did the
         driving.
       </p>
-      <a class="btn btn-primary r" href="{{ url_for('signup') }}">Start earning</a>
+      <a class="btn btn-primary r" href="{{ url_for('drivers') if current_user.is_authenticated else url_for('signup') }}">See the standings</a>
     </div>
   </div>
 </section>
@@ -272,8 +272,13 @@
     <h2 class="r">There's a seat going your way tomorrow morning.</h2>
     <p class="r">Make an account, fill in your profile, and ask for it.</p>
     <div class="row r">
-      <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
-      <a class="btn btn-outline-light" href="{{ url_for('login') }}">Log in</a>
+      {% if current_user.is_authenticated and current_user.profile_complete %}
+        <a class="btn btn-light" href="{{ url_for('board') }}">Go to the board</a>
+        <a class="btn btn-outline-light" href="{{ url_for('post_ride') }}">Post a ride</a>
+      {% else %}
+        <a class="btn btn-light" href="{{ url_for('signup') }}">Create your account</a>
+        <a class="btn btn-outline-light" href="{{ url_for('login') }}">Log in</a>
+      {% endif %}
     </div>
   </div>
 </section>

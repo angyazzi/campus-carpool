@@ -1,3 +1,4 @@
+{% from "_logo.html" import logo %}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -20,8 +21,8 @@
          collapses to a burger under 900px. #}
       <div class="nav-wrap">
         <nav class="nav" aria-label="Main">
-          <a class="brand" href="{{ url_for('board') }}">
-            <span class="brand-mark" aria-hidden="true"></span>
+          <a class="brand" href="{{ url_for('landing') }}">
+            {{ logo("light", 32) }}
             <span class="brand-name">USEK Carpool</span>
           </a>
 
@@ -31,6 +32,8 @@
           </button>
 
           <div class="nav-menu" id="nav-menu">
+            <a href="{{ url_for('landing') }}"
+               {% if request.endpoint == 'landing' %}class="is-active" aria-current="page"{% endif %}>Home</a>
             <a href="{{ url_for('board') }}"
                {% if request.endpoint == 'board' %}class="is-active" aria-current="page"{% endif %}>Board</a>
             <a href="{{ url_for('my_rides') }}"
@@ -59,7 +62,7 @@
         <nav class="nav {% if request.endpoint == 'landing' %}nav-over{% endif %}"
              aria-label="Main">
           <a class="brand" href="{{ url_for('landing') }}">
-            <span class="brand-mark" aria-hidden="true"></span>
+            {{ logo("light", 32) }}
             <span class="brand-name">USEK Carpool</span>
           </a>
           <div class="nav-menu nav-menu-public">

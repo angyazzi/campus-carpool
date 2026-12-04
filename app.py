@@ -374,10 +374,12 @@ def campus_counts(rides):
 
 @app.get("/")
 def landing():
-    """The public front page. Logged-in students go straight to the board."""
-    if current_user.is_authenticated and current_user.profile_complete:
-        return redirect(url_for("board"))
+    """The front page.
 
+    Shown to everybody, signed in or not — a student who has an account can
+    still come back and read about the site. Logged-in visitors get a nav
+    with the board in it and different buttons in the hero.
+    """
     # The best points total so far, to make the reward section concrete.
     # Falls back to a plausible figure on an empty database rather than
     # showing a proud zero.
@@ -544,12 +546,18 @@ def board():
         except ValueError:
             on_date = ""
 
+    today = datetime.now(LOCAL_TZ).date()
+
     return render_template(
         "board.html",
         rides=rides,
         search=search,
         on_date=on_date,
         filtered=bool(search or on_date),
+        # Numbers for the banner, counted across the filtered list so they
+        # always describe what is actually on screen.
+        seats_free=sum(r.seats_left for r in rides),
+        leaving_today=sum(1 for r in rides if to_local(r.depart_at).date() == today),
         # The soonest ride, pulled out for the strip at the top of the board.
         next_ride=rides[0] if rides else None,
         # Counted across everything upcoming, not just what survived the

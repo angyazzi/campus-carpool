@@ -4,15 +4,30 @@
 
 {% block body %}
 <main class="page">
-  <div class="page-head">
-    <div>
-      <span class="label">
-        {{ rides|length }} upcoming ride{{ "" if rides|length == 1 else "s" }}
-      </span>
-      <h1>The board</h1>
-      <p>Every ride still to leave, soonest first. Ask for a seat and the driver decides.</p>
+  {# A banner that carries the numbers, so the page opens on something with
+     weight even when the list below it is short. #}
+  <div class="board-banner">
+    <div class="board-banner-copy">
+      <span class="label">The board</span>
+      <h1>Every ride still to leave</h1>
+      <p>Soonest first. Ask for a seat — the driver reads your profile and decides.</p>
+      <a class="btn btn-gold-solid" href="{{ url_for('post_ride') }}">Post a ride</a>
     </div>
-    <a class="btn btn-gold" href="{{ url_for('post_ride') }}">Post a ride</a>
+
+    <div class="board-stats">
+      <span class="board-stat">
+        <b data-count="{{ rides|length }}">0</b>
+        <em>upcoming</em>
+      </span>
+      <span class="board-stat">
+        <b data-count="{{ seats_free }}">0</b>
+        <em>seats free</em>
+      </span>
+      <span class="board-stat">
+        <b data-count="{{ leaving_today }}">0</b>
+        <em>leaving today</em>
+      </span>
+    </div>
   </div>
 
   {# The very next ride out, pulled forward so the board opens on something

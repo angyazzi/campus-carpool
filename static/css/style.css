@@ -1849,7 +1849,18 @@ a.ride-card:hover .route::before {
   background: var(--gold-soft);
 }
 
-/* Gold, used once per screen at most. */
+/* Solid gold. The single most important button on the page, used once. */
+.btn-gold-solid {
+  background: var(--gold);
+  color: var(--royal-ink);
+  font-weight: 700;
+}
+
+.btn-gold-solid:hover:not(:disabled) {
+  background: #d8b25e;
+}
+
+/* Gold outline, for a secondary action on a dark background. */
 .btn-gold {
   background: transparent;
   border-color: var(--gold);
@@ -2664,4 +2675,107 @@ legend {
   .step:hover {
     transform: none;
   }
+}
+
+/* --- The board banner --------------------------------------------------- */
+
+.board-banner {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 26px;
+  margin-bottom: 26px;
+  padding: 34px;
+  border-radius: var(--radius);
+  background: linear-gradient(118deg, var(--royal-ink), var(--royal) 62%, var(--royal-lift));
+  color: var(--white);
+  overflow: hidden;
+  position: relative;
+}
+
+/* A faint road running under the banner, tying it to the rest of the site. */
+.board-banner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  height: 2px;
+  background-image: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.22) 0 26px,
+    transparent 26px 56px
+  );
+  background-size: 56px 2px;
+  pointer-events: none;
+}
+
+@media (min-width: 820px) {
+  .board-banner {
+    grid-template-columns: 1.4fr auto;
+    align-items: center;
+    gap: 40px;
+  }
+}
+
+.board-banner .label {
+  color: var(--gold);
+}
+
+.board-banner h1 {
+  margin-top: 8px;
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  color: var(--white);
+}
+
+.board-banner p {
+  max-width: 44ch;
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.9375rem;
+}
+
+.board-banner .btn {
+  margin-top: 22px;
+}
+
+.board-stats {
+  display: flex;
+  gap: 14px;
+}
+
+.board-stat {
+  flex: 1;
+  min-width: 86px;
+  padding: 16px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+}
+
+.board-stat b {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--white);
+}
+
+.board-stat em {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+/* The logo sits beside the wordmark in the nav. */
+.logo {
+  flex: none;
+  display: block;
 }
