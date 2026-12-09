@@ -786,17 +786,13 @@ a {
     transparent 46px 108px
   );
   background-size: 108px 4px;
+  /* The car faces left and travels left, so the ground must run right. */
   animation: lane 0.75s linear infinite;
-  animation-play-state: paused;
-}
-
-body.driving .road-line {
-  animation-play-state: running;
 }
 
 @keyframes lane {
   to {
-    background-position-x: -108px;
+    background-position-x: 108px;
   }
 }
 
@@ -828,10 +824,6 @@ body.parked .car {
   animation: jiggle 0.28s linear infinite;
 }
 
-body.parked .car-body {
-  animation: none;
-}
-
 @keyframes jiggle {
   50% {
     transform: translateY(-1.4px);
@@ -841,11 +833,8 @@ body.parked .car-body {
 .wheel {
   transform-box: fill-box;
   transform-origin: center;
+  /* Anticlockwise, which is what a wheel does on a car travelling left. */
   animation: roll 0.45s linear infinite;
-}
-
-body.parked .wheel {
-  animation: none;
 }
 
 @keyframes roll {
@@ -857,11 +846,6 @@ body.parked .wheel {
 /* The headlights fade out once it has stopped. */
 .car-beam {
   opacity: 0.9;
-  transition: opacity 0.8s ease 0.6s;
-}
-
-body.parked .car-beam {
-  opacity: 0.32;
 }
 
 .scroll-cue {
@@ -2874,5 +2858,168 @@ legend {
   transition: opacity 0.18s ease;
 }
 
-/* The /cars preview page shows each car parked and lit. */
-body .car-track .car { transform: translateX(0); }
+/* ===========================================================================
+   16. Photography
+   =========================================================================== */
+
+/* A full-bleed photograph with the copy laid over it. */
+.band {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 460px;
+  padding: 90px 0;
+  overflow: hidden;
+  color: var(--white);
+  text-align: center;
+}
+
+.band-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Navy over the photograph, so the type always has something to sit on. */
+.band-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgba(6, 26, 63, 0.88), rgba(6, 26, 63, 0.52) 55%,
+                    rgba(6, 26, 63, 0.78)),
+    linear-gradient(to bottom, rgba(6, 26, 63, 0.5), rgba(6, 26, 63, 0.2) 40%,
+                    rgba(6, 26, 63, 0.6));
+}
+
+.band-copy {
+  position: relative;
+}
+
+.band-copy h2 {
+  max-width: 18ch;
+  margin: 0 auto;
+  font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+  color: var(--white);
+}
+
+.band-copy p {
+  max-width: 48ch;
+  margin: 18px auto 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 1.0625rem;
+}
+
+/* A photograph framed as a card, with a small tag pinned to it. */
+.shot {
+  position: relative;
+  margin: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 30px 60px -28px rgba(6, 26, 63, 0.8);
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot-tag {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(6, 26, 63, 0.88);
+  backdrop-filter: blur(8px);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.shot-tag .live-dot {
+  background: var(--gold);
+}
+
+/* The two campuses, each a photograph you can click. */
+.campus-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.campus-shot:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lift);
+}
+
+.campus-shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.campus-shot:hover img {
+  transform: scale(1.05);
+}
+
+.campus-shot-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(6, 26, 63, 0.92) 0%,
+    rgba(6, 26, 63, 0.45) 42%,
+    rgba(6, 26, 63, 0.08) 100%
+  );
+}
+
+.campus-shot-copy {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--white);
+}
+
+.campus-shot-copy .label {
+  color: var(--gold);
+}
+
+.campus-shot-copy strong {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.campus-shot-count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-shot:hover,
+  .campus-shot:hover img {
+    transform: none;
+  }
+}

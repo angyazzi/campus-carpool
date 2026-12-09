@@ -1420,13 +1420,6 @@ def leave_feedback(ride_id):
 # ---------------------------------------------------------------------------
 
 
-@app.get("/cars")
-def car_preview():
-    """Temporary: three hero cars side by side, for choosing between them.
-    Removed once one is picked."""
-    return render_template("cars.html")
-
-
 @app.get("/drivers")
 @profile_required
 def drivers():

@@ -146,6 +146,24 @@
 
 
 {# ===========================================================================
+   PHOTO BAND
+   =========================================================================== #}
+<section class="band">
+  <img class="band-photo" src="{{ url_for('static', filename='img/ride-together.jpg') }}"
+       srcset="{{ url_for('static', filename='img/ride-together-sm.jpg') }} 900w,
+               {{ url_for('static', filename='img/ride-together.jpg') }} 1800w"
+       sizes="100vw" alt="Four students laughing together in a car" loading="lazy" />
+  <div class="band-veil" aria-hidden="true"></div>
+  <div class="shell band-copy">
+    <h2 class="r">Four people. One car. One parking space.</h2>
+    <p class="r">
+      The road to Kaslik does not get any wider. The only thing that can
+      change is how many of you are in each car.
+    </p>
+  </div>
+</section>
+
+{# ===========================================================================
    LIVE MAP
    =========================================================================== #}
 <section class="section section-dark split" id="live">
@@ -166,37 +184,55 @@
       <a class="btn btn-light r" href="{{ url_for('post_ride') if current_user.is_authenticated else url_for('signup') }}">Try it</a>
     </div>
 
-    {# A small faked map, purely illustrative. Hidden from screen readers. #}
-    <div class="split-art r" aria-hidden="true">
-      <div class="mini-map">
-        <span class="mini-grid"></span>
-        <svg class="mini-route" viewBox="0 0 300 220" fill="none"
-             preserveAspectRatio="xMidYMid meet">
-          <path id="mini-path" d="M34 186C70 150 92 150 126 120S182 64 258 44"
-                stroke="#c9a24d" stroke-width="3" stroke-linecap="round"
-                stroke-dasharray="6 7"/>
-
-          <circle cx="34" cy="186" r="6" fill="#fff"/>
-          <circle cx="258" cy="44" r="6" fill="#c9a24d"/>
-
-          {# The driver, travelling the path. animateMotion lives inside the
-             SVG, so it scales with the viewBox and always stays on the line. #}
-          <circle class="mini-driver" r="6.5" fill="#c9a24d" stroke="#061a3f" stroke-width="2">
-            <animateMotion dur="7s" repeatCount="indefinite"
-                           keyPoints="0;0;1;1" keyTimes="0;0.08;0.72;1"
-                           calcMode="linear">
-              <mpath href="#mini-path"/>
-            </animateMotion>
-          </circle>
-        </svg>
-        <span class="mini-pin start">Jounieh</span>
-        <span class="mini-pin end">USEK</span>
-        <span class="mini-chip">● Live · 2 min ago</span>
-      </div>
+    <div class="split-art r">
+      <figure class="shot">
+        <img src="{{ url_for('static', filename='img/phone-maps.jpg') }}"
+             srcset="{{ url_for('static', filename='img/phone-maps-sm.jpg') }} 600w,
+                     {{ url_for('static', filename='img/phone-maps.jpg') }} 1200w"
+             sizes="(min-width: 900px) 46vw, 92vw"
+             alt="A phone on a dashboard showing the route" loading="lazy" />
+        <figcaption class="shot-tag">
+          <span class="live-dot" aria-hidden="true"></span> Live, 2 minutes ago
+        </figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
+
+{# ===========================================================================
+   TWO CAMPUSES
+   =========================================================================== #}
+<section class="section">
+  <div class="shell">
+    <div class="section-head">
+      <span class="label r">Two campuses</span>
+      <h2 class="r">Kaslik and Zahlé, on one board.</h2>
+      <p class="r">Pick the one you are heading to and the board filters to it.</p>
+    </div>
+
+    <div class="campus-cards">
+      {% for campus in campuses %}
+        <a class="campus-shot r" style="--i: {{ loop.index0 }}"
+           href="{{ url_for('board', q=campus.short) if current_user.is_authenticated else url_for('signup') }}">
+          <img src="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '.jpg') }}"
+               srcset="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '-sm.jpg') }} 600w,
+                       {{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '.jpg') }} 1200w"
+               sizes="(min-width: 760px) 46vw, 92vw"
+               alt="{{ campus.name }}" loading="lazy" />
+          <span class="campus-shot-veil" aria-hidden="true"></span>
+          <span class="campus-shot-copy">
+            <span class="label">{{ campus.region }}</span>
+            <strong>{{ campus.name }}</strong>
+            <span class="campus-shot-count">
+              {{ campus.count }} ride{{ "" if campus.count == 1 else "s" }} on the board
+            </span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 
 {# ===========================================================================
    POINTS

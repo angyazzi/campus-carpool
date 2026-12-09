@@ -30,9 +30,6 @@ function runHeroSequence() {
     return true;
   }
 
-  // Wheels turning, lane markings flowing.
-  document.body.classList.add("driving");
-
   requestAnimationFrame(() => {
     // Next frame, so the browser has the start position before it animates.
     document.body.classList.add("parked");
@@ -41,12 +38,13 @@ function runHeroSequence() {
   const DRIVE_MS = 1750; // matches the transition in the stylesheet
   const GAP_MS = 110;
 
+  // The car slides into place and then keeps driving: wheels turning, road
+  // running underneath it. Only its position on screen settles.
   window.setTimeout(() => {
-    document.body.classList.remove("driving");
     steps.forEach((el, i) => {
       window.setTimeout(() => el.classList.add("in"), i * GAP_MS);
     });
-  }, DRIVE_MS - 500); // the text starts as the car is settling, not after
+  }, DRIVE_MS - 500); // the text starts as the car arrives, not after
 
   return true;
 }
