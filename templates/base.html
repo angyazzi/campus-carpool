@@ -55,8 +55,6 @@
               My rides
               {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
             </a>
-            <a href="{{ url_for('drivers') }}"
-               {% if request.endpoint == 'drivers' %}class="is-active" aria-current="page"{% endif %}>Drivers</a>
             <a href="{{ url_for('my_profile') }}"
                {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
 

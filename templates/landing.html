@@ -264,7 +264,7 @@
         every student in the car. Counted from the rides themselves, so there
         is nothing to game.
       </p>
-      <a class="btn btn-primary r" href="{{ url_for('drivers') if current_user.is_authenticated else url_for('signup') }}">See the standings</a>
+      <a class="btn btn-primary r" href="{{ url_for('my_profile') if current_user.is_authenticated else url_for('signup') }}">See your standing</a>
     </div>
   </div>
 </section>

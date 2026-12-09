@@ -267,6 +267,19 @@ class Ride(db.Model):
         return self.depart_at < utcnow()
 
     @property
+    def minutes_away(self):
+        """Minutes until it leaves, or None once it has gone."""
+        if self.has_departed:
+            return None
+        return int((self.depart_at - utcnow()).total_seconds() // 60)
+
+    @property
+    def leaving_soon(self):
+        """Within the next two hours: worth shouting about on the board."""
+        away = self.minutes_away
+        return away is not None and away <= 120
+
+    @property
     def state(self):
         """open / full / cancelled / completed — what the badge shows."""
         if self.status == "cancelled":

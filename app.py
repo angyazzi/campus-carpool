@@ -728,10 +728,11 @@ def board():
     all_upcoming = upcoming_rides()
     rides = all_upcoming
 
-    # Filters. Both are optional and both are applied here rather than in
-    # the query, so the code stays readable at this size.
+    # Filters. Each is optional, and all of them live in the URL so a
+    # filtered board can be bookmarked or shared.
     search = request.args.get("q", "").strip()
     on_date = request.args.get("date", "").strip()
+    when = request.args.get("when", "").strip()  # morning / evening
 
     if search:
         needle = search.lower()
@@ -748,23 +749,56 @@ def board():
         except ValueError:
             on_date = ""
 
+    # The two real commute directions: out in the morning, back after class.
+    if when == "morning":
+        rides = [r for r in rides if to_local(r.depart_at).hour < 12]
+    elif when == "evening":
+        rides = [r for r in rides if to_local(r.depart_at).hour >= 12]
+    else:
+        when = ""
+
     today = datetime.now(LOCAL_TZ).date()
+
+    # Grouped under a heading per day, because "Today" and "Thursday" are
+    # how people actually think about a commute.
+    days = []
+    for ride in rides:
+        label = day_filter(ride.depart_at)
+        if not days or days[-1]["label"] != label:
+            days.append({"label": label, "rides": []})
+        days[-1]["rides"].append(ride)
 
     return render_template(
         "board.html",
         rides=rides,
+        days=days,
         search=search,
         on_date=on_date,
-        filtered=bool(search or on_date),
-        # Numbers for the banner, counted across the filtered list so they
-        # always describe what is actually on screen.
+        when=when,
+        filtered=bool(search or on_date or when),
+        next_ride=rides[0] if rides else None,
         seats_free=sum(r.seats_left for r in rides),
         leaving_today=sum(1 for r in rides if to_local(r.depart_at).date() == today),
-        # The soonest ride, pulled out for the strip at the top of the board.
-        next_ride=rides[0] if rides else None,
         # Counted across everything upcoming, not just what survived the
         # filters, so the chips always show the real totals.
         campuses=campus_counts(all_upcoming),
+        # Only the pinned ones can go on a map.
+        mapped=[
+            {
+                "id": r.id,
+                "from": r.from_place,
+                "to": r.to_place,
+                "from_lat": r.from_lat,
+                "from_lng": r.from_lng,
+                "to_lat": r.to_lat,
+                "to_lng": r.to_lng,
+                "when": f"{day_filter(r.depart_at)} {clock_filter(r.depart_at)}",
+                "seats": r.seats_left,
+                "driver": r.driver.first_name,
+            }
+            for r in rides
+            if r.has_map
+        ],
     )
 
 
@@ -1260,11 +1294,6 @@ def view_profile(user_id):
 
 
 # ---------------------------------------------------------------------------
-# Errors
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # Live location
 #
 # A driver can switch on live location for one of their rides. While it is on,
@@ -1413,32 +1442,6 @@ def leave_feedback(ride_id):
 
     flash("Thanks — feedback saved", "ok")
     return redirect(url_for("ride_detail", ride_id=ride.id))
-
-
-# ---------------------------------------------------------------------------
-# Drivers' board
-# ---------------------------------------------------------------------------
-
-
-@app.get("/drivers")
-@profile_required
-def drivers():
-    """Who has carried the most students.
-
-    Points are worked out from the rides themselves, so this page is always
-    an honest reflection of what people actually did.
-    """
-    everyone = list(db.session.scalars(select(User).options(selectinload(User.rides))))
-    ranked = sorted(
-        (u for u in everyone if u.points > 0), key=lambda u: u.points, reverse=True
-    )
-    return render_template(
-        "drivers.html",
-        ranked=ranked[:50],
-        per_ride=User.POINTS_PER_RIDE,
-        per_passenger=User.POINTS_PER_PASSENGER,
-        per_seat=User.POINTS_PER_SEAT_TAKEN,
-    )
 
 
 # ---------------------------------------------------------------------------

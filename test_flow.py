@@ -178,6 +178,29 @@ board = rider.get("/board").get_data(as_text=True)
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
 check("empty board shows its empty state", "Be the first out" in board)
 
+print("\n=== the board ===")
+# Its own two rides, because earlier tests cancel the ones above.
+for hhmm in ("07:15", "17:45"):
+    t = token(driver, "/post")
+    driver.post("/post", data={
+        "csrf_token": t, "from_place": "Ballouneh", "to_place": "USEK Kaslik",
+        "date": "2027-10-04", "time": hhmm, "seats": "2", "note": "",
+    }, follow_redirects=True)
+
+board = driver.get("/board").get_data(as_text=True)
+check("rides are grouped under a day heading", 'class="day-head"' in board)
+check("the morning / evening toggle is there", 'class="segmented"' in board)
+check("both rides are listed", "07:15" in board and "17:45" in board)
+
+morning = driver.get("/board?when=morning").get_data(as_text=True)
+check("morning keeps the 07:15 and drops the 17:45",
+      "07:15" in morning and "17:45" not in morning)
+
+evening = driver.get("/board?when=evening").get_data(as_text=True)
+check("evening does the opposite",
+      "17:45" in evening and "07:15" not in evening)
+check("the chosen filter marks itself", 'class="is-on"' in evening)
+
 print("\n=== map pins ===")
 t = token(driver, "/post")
 r = driver.post("/post", data={
@@ -231,10 +254,10 @@ driver.post(f"/ride/{RIDE}/live", data={"csrf_token": t, "on": "0"}, follow_redi
 j = rider.get(f"/ride/{RIDE}/live.json").get_json()
 check("switching off hides the position again", j == {"live": False}, str(j))
 
-print("\n=== points ===")
-html = driver.get("/drivers").get_data(as_text=True)
-check("drivers board loads", "Who's doing the driving" in html)
-check("nobody has points before a ride has run", "No points on the board yet" in html)
+print("\n=== points live on profiles ===")
+prof = rider.get("/user/1").get_data(as_text=True)
+check("a profile shows the driving record", "Points" in prof)
+check("the drivers page is gone", driver.get("/drivers").status_code == 404)
 
 print("\n=== feedback ===")
 t = token(rider, "/ride/1")

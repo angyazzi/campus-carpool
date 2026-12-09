@@ -72,6 +72,9 @@
     <div class="depart">
       <span class="depart-time">{{ ride.depart_at|clock }}</span>
       <span class="depart-date">{{ ride.depart_at|day }}</span>
+      {% if ride.leaving_soon and ride.state == 'open' %}
+        <span class="soon">{% if ride.minutes_away < 60 %}in {{ ride.minutes_away }} min{% else %}in {{ (ride.minutes_away // 60) }} h{% endif %}</span>
+      {% endif %}
     </div>
   </div>
   <div class="card-foot">{{ caller() }}</div>

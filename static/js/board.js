@@ -82,3 +82,88 @@ setInterval(refreshSeats, REFRESH_MS);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshSeats();
 });
+
+// ---------------------------------------------------------------------------
+// The map view
+//
+// Every pinned ride as a route on one map, so you can see at a glance which
+// ones actually come past your corner. Built the first time it is asked for
+// and kept after that, so the page costs nothing until someone wants it.
+// ---------------------------------------------------------------------------
+
+(function () {
+  const toggle = document.getElementById("view-toggle");
+  const mapEl = document.getElementById("board-map");
+  const list = document.getElementById("board-list");
+  if (!toggle || !mapEl || !list) return;
+
+  let map = null;
+
+  function build() {
+    const rides = JSON.parse(mapEl.dataset.rides || "[]");
+
+    map = L.map(mapEl, { scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19,
+    }).addTo(map);
+
+    const pin = (kind) =>
+      L.divIcon({
+        className: "",
+        html: `<span class="map-pin map-pin-${kind}"></span>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+      });
+
+    const everything = [];
+
+    rides.forEach((ride) => {
+      const from = [ride.from_lat, ride.from_lng];
+      const to = [ride.to_lat, ride.to_lng];
+
+      const label =
+        `<strong>${ride.from} → ${ride.to}</strong><br>` +
+        `${ride.when} · ${ride.driver} · ${ride.seats} ` +
+        `seat${ride.seats === 1 ? "" : "s"} left<br>` +
+        `<a href="/ride/${ride.id}">Open this ride</a>`;
+
+      L.polyline([from, to], {
+        color: "#c9a24d",
+        weight: 3,
+        dashArray: "7 8",
+      })
+        .addTo(map)
+        .bindPopup(label);
+
+      L.marker(from, { icon: pin("start") }).addTo(map).bindPopup(label);
+      L.marker(to, { icon: pin("end") }).addTo(map).bindPopup(label);
+
+      everything.push(from, to);
+    });
+
+    if (everything.length) {
+      map.fitBounds(L.latLngBounds(everything), { padding: [40, 40] });
+    }
+  }
+
+  toggle.addEventListener("click", () => {
+    const showingMap = mapEl.hidden === false;
+
+    if (showingMap) {
+      mapEl.hidden = true;
+      list.hidden = false;
+      toggle.textContent = "Map";
+      return;
+    }
+
+    mapEl.hidden = false;
+    list.hidden = true;
+    toggle.textContent = "List";
+
+    if (!map) build();
+    // Leaflet measures the container, so it has to be visible first.
+    requestAnimationFrame(() => map.invalidateSize());
+  });
+})();

@@ -3036,3 +3036,97 @@ legend {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ===========================================================================
+   17. The board
+   =========================================================================== */
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+/* Morning / Evening, as one connected control. */
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(91, 107, 138, 0.14);
+}
+
+.segmented a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.segmented a:hover {
+  color: var(--royal);
+}
+
+.segmented a.is-on {
+  background: var(--white);
+  color: var(--royal);
+  box-shadow: 0 1px 3px rgba(16, 32, 63, 0.14);
+}
+
+/* A heading per day, so the list reads as a timetable. */
+.day {
+  margin-bottom: 34px;
+}
+
+.day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.day-head h2 {
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+
+.day-count {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* How soon it leaves, which is the most useful thing on the card. */
+.soon {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--royal-ink);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.card-rating {
+  color: var(--gold-deep);
+  font-weight: 600;
+}
+
+.board-map {
+  height: 460px;
+  margin-bottom: 26px;
+}

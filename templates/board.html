@@ -1,11 +1,15 @@
 {% extends "base.html" %}
 {% from "_macros.html" import route, badge, seat_pips, avatar, ride_card %}
-{% block title %}Board · Campus Carpool{% endblock %}
+{% block title %}Board · USEK Carpool{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
 
 {% block body %}
 <main class="page">
-  {# A banner that carries the numbers, so the page opens on something with
-     weight even when the list below it is short. #}
+  {# A banner carrying the numbers, so the page opens with some weight even
+     when the list below it is short. #}
   <div class="board-banner">
     <div class="board-banner-copy">
       <span class="label">The board</span>
@@ -16,83 +20,97 @@
 
     <div class="board-stats">
       <span class="board-stat">
-        <b data-count="{{ rides|length }}">0</b>
-        <em>upcoming</em>
+        <b data-count="{{ rides|length }}">0</b><em>upcoming</em>
       </span>
       <span class="board-stat">
-        <b data-count="{{ seats_free }}">0</b>
-        <em>seats free</em>
+        <b data-count="{{ seats_free }}">0</b><em>seats free</em>
       </span>
       <span class="board-stat">
-        <b data-count="{{ leaving_today }}">0</b>
-        <em>leaving today</em>
+        <b data-count="{{ leaving_today }}">0</b><em>leaving today</em>
       </span>
     </div>
   </div>
 
-  {# The very next ride out, pulled forward so the board opens on something
-     real rather than a row of filters. #}
-  {% if next_ride and not filtered %}
-    <a class="next-strip" href="{{ url_for('ride_detail', ride_id=next_ride.id) }}">
-      <div>
-        <span class="label">Next one out</span>
-        <div class="next-strip-route">
-          {{ next_ride.from_place }} → {{ next_ride.to_place }}
-        </div>
-        <span class="small" style="color: rgba(234,229,222,.7)">
-          {{ next_ride.driver.first_name }} ·
-          {{ next_ride.seats_left }} of {{ next_ride.seats_total }} seats left
-        </span>
-      </div>
-      <div style="text-align: right">
-        <span class="next-strip-when">{{ next_ride.depart_at|clock }}</span>
-        <span class="label" style="display: block">{{ next_ride.depart_at|day }}</span>
-      </div>
-    </a>
-  {% endif %}
-
-  {# Both filters live in the URL, so a filtered board can be shared or
-     bookmarked, and the back button behaves the way people expect. #}
+  {# --- Filters. All of them live in the URL. --- #}
   <form class="filters" method="get" action="{{ url_for('board') }}">
     <input type="search" name="q" value="{{ search }}"
            placeholder="Search a place: Jounieh, Kaslik…"
            aria-label="Search by pick-up or drop-off place" />
     <input type="date" name="date" value="{{ on_date }}" aria-label="Filter by date" />
+    {% if when %}<input type="hidden" name="when" value="{{ when }}" />{% endif %}
     <button class="btn btn-primary btn-sm" type="submit">Search</button>
     {% if filtered %}
       <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Clear</a>
     {% endif %}
   </form>
 
-  {# One tap to the campus you're heading to. #}
+  <div class="board-tools">
+    {# The two real commute directions. #}
+    <div class="segmented" role="group" aria-label="Time of day">
+      <a class="{% if not when %}is-on{% endif %}"
+         href="{{ url_for('board', q=search or None, date=on_date or None) }}">All day</a>
+      <a class="{% if when == 'morning' %}is-on{% endif %}"
+         href="{{ url_for('board', q=search or None, date=on_date or None, when='morning') }}">Morning</a>
+      <a class="{% if when == 'evening' %}is-on{% endif %}"
+         href="{{ url_for('board', q=search or None, date=on_date or None, when='evening') }}">Evening</a>
+    </div>
+
+    {% if mapped %}
+      <button class="btn btn-ghost btn-sm" id="view-toggle" type="button">Map</button>
+    {% endif %}
+  </div>
+
+  {# One tap to the campus you are heading to. #}
   <div class="chips">
     <a class="chip {% if not search %}is-on{% endif %}"
-       href="{{ url_for('board', date=on_date or None) }}">All rides</a>
+       href="{{ url_for('board', date=on_date or None, when=when or None) }}">All rides</a>
     {% for campus in campuses %}
       <a class="chip {% if search|lower == campus.short|lower %}is-on{% endif %}"
-         href="{{ url_for('board', q=campus.short, date=on_date or None) }}">
+         href="{{ url_for('board', q=campus.short, date=on_date or None, when=when or None) }}">
         {{ campus.name }} · {{ campus.count }}
       </a>
     {% endfor %}
   </div>
 
-  <div class="board-grid" id="board">
-    {% for ride in rides %}
-      <div class="reveal" style="--i: {{ loop.index0 }}">
-        {% call ride_card(ride) %}
-          <span class="driver">
-            {{ avatar(ride.driver) }}
-            <span class="driver-text">
-              <span class="driver-name">{{ ride.driver.first_name }}</span>
-              <span class="driver-meta">{{ ride.driver.major }}</span>
-            </span>
+  {# --- The map, built only when it is asked for. --- #}
+  {% if mapped %}
+    <div class="map board-map" id="board-map" hidden
+         data-rides='{{ mapped|tojson }}'></div>
+  {% endif %}
+
+  {# --- The list, grouped by day. --- #}
+  <div id="board-list">
+    {% for day in days %}
+      <section class="day">
+        <div class="day-head">
+          <h2>{{ day.label }}</h2>
+          <span class="day-count">
+            {{ day.rides|length }} ride{{ "" if day.rides|length == 1 else "s" }}
           </span>
-          <span class="row" style="gap: 8px">
-            {{ seat_pips(ride) }}
-            {{ badge(ride.state) }}
-          </span>
-        {% endcall %}
-      </div>
+        </div>
+
+        <div class="board-grid">
+          {% for ride in day.rides %}
+            <div class="reveal" style="--i: {{ loop.index0 }}">
+              {% call ride_card(ride) %}
+                <span class="driver">
+                  {{ avatar(ride.driver) }}
+                  <span class="driver-text">
+                    <span class="driver-name">{{ ride.driver.first_name }}</span>
+                    <span class="driver-meta">
+                      {{ ride.driver.major }}{% if ride.driver.rating %} <span class="card-rating">★ {{ ride.driver.rating }}</span>{% endif %}
+                    </span>
+                  </span>
+                </span>
+                <span class="row" style="gap: 8px">
+                  {{ seat_pips(ride) }}
+                  {{ badge(ride.state) }}
+                </span>
+              {% endcall %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
     {% else %}
       {% if filtered %}
         <div class="empty empty-rich">
@@ -101,7 +119,7 @@
             <span class="empty-car"></span>
           </div>
           <h2>No rides down that road yet</h2>
-          <p>Nothing matches what you searched. Try another place, or clear the date.</p>
+          <p>Nothing matches what you searched. Try another place, or clear the filters.</p>
           <div class="row">
             <a class="btn btn-primary" href="{{ url_for('board') }}">Clear filters</a>
             <a class="btn btn-ghost" href="{{ url_for('post_ride') }}">Post one yourself</a>
@@ -120,7 +138,6 @@
           </p>
           <div class="row">
             <a class="btn btn-primary" href="{{ url_for('post_ride') }}">Post a ride</a>
-            <a class="btn btn-ghost" href="{{ url_for('drivers') }}">See how points work</a>
           </div>
         </div>
       {% endif %}
@@ -130,5 +147,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{{ url_for('static', filename='js/board.js') }}"></script>
 {% endblock %}
