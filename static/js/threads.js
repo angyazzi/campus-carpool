@@ -1,12 +1,13 @@
 // ---------------------------------------------------------------------------
 // The hero background: a field of flowing threads.
 //
-// Dozens of near-parallel lines drift across the hero, bending as they go.
-// Where they crowd together they read as a bright ridge; where they spread
-// they fade into the navy. The cursor pushes them aside and they ease back.
+// A still field of near-parallel lines across the hero. Nothing drifts on
+// its own: the lines only move where the cursor pushes them, and they ease
+// back once it leaves.
 //
-// Plain canvas and requestAnimationFrame — no library, nothing to install.
-// It draws nothing at all if the student prefers reduced motion.
+// Plain canvas and requestAnimationFrame, no library. Because the field is
+// static, the loop only runs while the cursor is actually doing something,
+// so an idle page costs nothing.
 // ---------------------------------------------------------------------------
 
 (function () {
@@ -23,12 +24,12 @@
   const STEP = 12; // pixels between sample points along each line
   const SPREAD = 0.82; // how much of the hero height the band occupies
 
-  // Three waves of different wavelength added together, so the ridges never
-  // repeat on an obvious beat.
+  // Three wavelengths added together, so the ridges never repeat on an
+  // obvious beat. The phases are fixed: this is a shape, not an animation.
   const WAVES = [
-    { length: 0.0013, height: 96, speed: 0.00016 },
-    { length: 0.0027, height: 44, speed: -0.00026 },
-    { length: 0.0059, height: 17, speed: 0.00041 },
+    { length: 0.0013, height: 96, phase: 0 },
+    { length: 0.0027, height: 44, phase: 2.1 },
+    { length: 0.0059, height: 17, phase: 4.3 },
   ];
 
   const PUSH_RADIUS = 300; // how far the cursor is felt
@@ -53,13 +54,13 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function draw(time) {
+  function draw() {
     ctx.clearRect(0, 0, width, height);
 
     // Ease the cursor's influence toward where it actually is.
-    eased.x += (pointer.x - eased.x) * 0.08;
-    eased.y += (pointer.y - eased.y) * 0.08;
-    eased.on += (pointer.on - eased.on) * 0.05;
+    eased.x += (pointer.x - eased.x) * 0.1;
+    eased.y += (pointer.y - eased.y) * 0.1;
+    eased.on += (pointer.on - eased.on) * 0.07;
 
     const midY = height * 0.52;
     const gap = (height * SPREAD) / LINES;
@@ -83,10 +84,7 @@
         let y = baseY;
 
         for (const wave of WAVES) {
-          y +=
-            Math.sin(x * wave.length + time * wave.speed + i * 0.09) *
-            wave.height *
-            swing;
+          y += Math.sin(x * wave.length + wave.phase + i * 0.09) * wave.height * swing;
         }
 
         // The cursor pushes lines away from itself, falling off smoothly.
@@ -121,50 +119,47 @@
   let frame = 0;
   let running = false;
 
-  function loop(now) {
-    draw(now);
+  /** Has the field finished easing back to where it belongs? */
+  function settled() {
+    return (
+      Math.abs(pointer.x - eased.x) < 0.5 &&
+      Math.abs(pointer.y - eased.y) < 0.5 &&
+      Math.abs(pointer.on - eased.on) < 0.002
+    );
+  }
+
+  function loop() {
+    draw();
+    if (settled()) {
+      running = false; // nothing left to move; stop until the cursor returns
+      return;
+    }
     frame = requestAnimationFrame(loop);
   }
 
-  function start() {
+  function wake() {
     if (running) return;
     running = true;
     frame = requestAnimationFrame(loop);
   }
 
-  function stop() {
-    running = false;
-    cancelAnimationFrame(frame);
-  }
-
   resize();
+  draw(); // the still field, drawn once
 
-  if (reduced) {
-    draw(0); // one still frame, no animation
-  } else {
-    start();
-
-    // Don't burn a core animating a hero nobody is looking at.
-    document.addEventListener("visibilitychange", () =>
-      document.hidden ? stop() : start()
-    );
-
+  if (!reduced) {
     const hero = canvas.closest(".hero") || canvas.parentElement;
-    const watcher = new IntersectionObserver(
-      ([entry]) => (entry.isIntersecting ? start() : stop()),
-      { threshold: 0 }
-    );
-    watcher.observe(hero);
 
     hero.addEventListener("pointermove", (event) => {
       const rect = canvas.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
       pointer.on = 1;
+      wake();
     });
 
     hero.addEventListener("pointerleave", () => {
       pointer.on = 0;
+      wake(); // let the lines ease back
     });
   }
 
@@ -173,7 +168,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resize();
-      if (reduced) draw(0);
+      draw();
     }, 150);
   });
 })();

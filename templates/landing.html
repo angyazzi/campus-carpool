@@ -215,9 +215,9 @@
       {% for campus in campuses %}
         <a class="campus-shot r" style="--i: {{ loop.index0 }}"
            href="{{ url_for('board', q=campus.short) if current_user.is_authenticated else url_for('signup') }}">
-          <img src="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '.jpg') }}"
-               srcset="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '-sm.jpg') }} 600w,
-                       {{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-aerial') ~ '.jpg') }} 1200w"
+          <img src="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-zahle') ~ '.jpg') }}"
+               srcset="{{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-zahle') ~ '-sm.jpg') }} 600w,
+                       {{ url_for('static', filename='img/' ~ ('campus-kaslik' if loop.first else 'campus-zahle') ~ '.jpg') }} 1200w"
                sizes="(min-width: 760px) 46vw, 92vw"
                alt="{{ campus.name }}" loading="lazy" />
           <span class="campus-shot-veil" aria-hidden="true"></span>

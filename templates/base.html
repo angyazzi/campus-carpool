@@ -34,9 +34,10 @@
       {# The floating pill. It sits over the page rather than across it, and
          collapses to a burger under 900px. #}
       <div class="nav-wrap">
-        <nav class="nav" aria-label="Main">
+        <nav class="nav {% if request.endpoint == 'landing' %}nav-over{% endif %}"
+             aria-label="Main">
           <a class="brand" href="{{ url_for('landing') }}">
-            {{ logo(34) }}
+            {{ logo(42) }}
           </a>
 
           <button class="burger" id="burger" type="button"
@@ -75,7 +76,7 @@
         <nav class="nav {% if request.endpoint == 'landing' %}nav-over{% endif %}"
              aria-label="Main">
           <a class="brand" href="{{ url_for('landing') }}">
-            {{ logo(34) }}
+            {{ logo(42) }}
           </a>
           <div class="nav-menu nav-menu-public">
             {% if request.endpoint == 'landing' %}
