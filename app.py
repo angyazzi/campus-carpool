@@ -1420,6 +1420,13 @@ def leave_feedback(ride_id):
 # ---------------------------------------------------------------------------
 
 
+@app.get("/cars")
+def car_preview():
+    """Temporary: three hero cars side by side, for choosing between them.
+    Removed once one is picked."""
+    return render_template("cars.html")
+
+
 @app.get("/drivers")
 @profile_required
 def drivers():
@@ -1437,6 +1444,7 @@ def drivers():
         ranked=ranked[:50],
         per_ride=User.POINTS_PER_RIDE,
         per_passenger=User.POINTS_PER_PASSENGER,
+        per_seat=User.POINTS_PER_SEAT_TAKEN,
     )
 
 

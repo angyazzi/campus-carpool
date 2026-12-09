@@ -1,0 +1,68 @@
+{# Car A: the compact hatchback.
+
+   A small three-door, upright and friendly, of the kind most students
+   actually drive in Lebanon. Short bonnet, tall glass, stubby tail. #}
+
+<svg class="car" viewBox="0 0 240 118" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="aShell" x1="120" y1="20" x2="120" y2="90" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4d82d8"/><stop offset=".5" stop-color="#1f55a8"/>
+      <stop offset="1" stop-color="#0c2a5e"/>
+    </linearGradient>
+    <linearGradient id="aGlass" x1="70" y1="24" x2="110" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f0f6ff"/><stop offset="1" stop-color="#a7c0e4"/>
+    </linearGradient>
+    <linearGradient id="aBeam" x1="20" y1="66" x2="-70" y2="66" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe6ab" stop-opacity=".5"/><stop offset="1" stop-color="#ffe6ab" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <path class="car-beam" d="M22 66 L-70 40 L-70 96 Z" fill="url(#aBeam)"/>
+
+  <g class="car-body">
+    <ellipse cx="120" cy="102" rx="96" ry="6" fill="#02080f" opacity=".4"/>
+
+    <!-- upright cabin, short overhangs -->
+    <path d="M20 84c-7 0-12-5-12-11V58c0-7 5-12 12-13l16-2 18-24c4-6 11-9 18-9h58
+             c8 0 15 4 19 10l14 23 30 5c8 1 13 7 13 14v6c0 6-5 11-12 11H20Z"
+          fill="url(#aShell)"/>
+
+    <path d="M60 20c4-6 11-9 18-9h58c8 0 15 4 19 10l14 23"
+          stroke="#8fb6ef" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+
+    <!-- tall glass, split by a B pillar -->
+    <path d="M80 17h22v30H59l17-27a5 5 0 0 1 4-3Z" fill="url(#aGlass)" opacity=".95"/>
+    <path d="M110 17h24c5 0 10 3 13 7l14 23h-51V17Z" fill="url(#aGlass)" opacity=".82"/>
+
+    <!-- wheel arches -->
+    <path d="M38 84a26 26 0 0 1 52 0Z" fill="#061634" opacity=".5"/>
+    <path d="M152 84a26 26 0 0 1 52 0Z" fill="#061634" opacity=".5"/>
+
+    <!-- gold crease -->
+    <path d="M30 70h180" stroke="#d8b45f" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+
+    <!-- mirror, door seam, handle -->
+    <path d="M58 44l-9 3v5h9z" fill="#17356b"/>
+    <path d="M104 48v22" stroke="#061634" stroke-width="1.6" opacity=".45"/>
+    <rect x="114" y="58" width="13" height="3.4" rx="1.7" fill="#cfe0f7" opacity=".7"/>
+
+    <!-- lamps -->
+    <path d="M9 60h12a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H9Z" fill="#ffe6ab"/>
+    <path d="M228 60h-10v12h10a4 4 0 0 0 4-4v-4a4 4 0 0 0-4-4Z" fill="#e2574c"/>
+  </g>
+
+  <g class="wheel wheel-front">
+    <circle cx="64" cy="86" r="19" fill="#0c1420"/>
+    <circle cx="64" cy="86" r="18" fill="none" stroke="#223149" stroke-width="2"/>
+    <circle cx="64" cy="86" r="8.5" fill="#c3d2e8"/>
+    <rect x="62.5" y="68" width="3" height="36" rx="1.5" fill="#dde7f5" opacity=".85"/>
+    <rect x="46" y="84.5" width="36" height="3" rx="1.5" fill="#dde7f5" opacity=".5"/>
+  </g>
+  <g class="wheel wheel-rear">
+    <circle cx="178" cy="86" r="19" fill="#0c1420"/>
+    <circle cx="178" cy="86" r="18" fill="none" stroke="#223149" stroke-width="2"/>
+    <circle cx="178" cy="86" r="8.5" fill="#c3d2e8"/>
+    <rect x="176.5" y="68" width="3" height="36" rx="1.5" fill="#dde7f5" opacity=".85"/>
+    <rect x="160" y="84.5" width="36" height="3" rx="1.5" fill="#dde7f5" opacity=".5"/>
+  </g>
+</svg>

@@ -3,9 +3,10 @@ Database models for the Campus Carpool Board.
 
 Three tables:
 
-    users     — one row per student (there is no separate "driver" account)
-    rides     — one row per posted ride
-    requests  — one row per student asking for a seat on one ride
+    users     one row per student (there is no separate "driver" account)
+    rides     one row per posted ride
+    requests  one row per student asking for a seat on one ride
+    feedback  one row per rating left after a ride
 
 The interesting rules of the project live here as small properties:
 how many seats are left, whether a ride is full, and what state it is in.
@@ -51,8 +52,8 @@ class User(UserMixin, db.Model):
     car_color = db.Column(db.String(20), default="", nullable=False)
 
     # Never shown to another student unless they are on the same accepted
-    # ride. See can_see_phone() in app.py — that check is the only way this
-    # column ever reaches a page.
+    # ride. See can_see_phone() in app.py, which is the only way this column
+    # ever reaches a page.
     phone = db.Column(db.String(25), default="", nullable=False)
 
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
@@ -70,19 +71,20 @@ class User(UserMixin, db.Model):
         cascade="all, delete-orphan",
     )
 
-    # -- driver points ------------------------------------------------------
+    # -- points -------------------------------------------------------------
     #
-    # Earned for driving, not for riding, because the point of the scheme is
-    # to thank the students who carry other people. Worked out from the rides
-    # themselves rather than stored in a column, so the total can never drift
-    # away from what actually happened.
+    # Weighted toward driving, because the scheme exists to thank the people
+    # who carry others, but a passenger who turns up earns something too.
+    # Worked out from the rides themselves rather than stored in a column, so
+    # a total can never drift away from what actually happened.
 
     POINTS_PER_RIDE = 10
     POINTS_PER_PASSENGER = 15
+    POINTS_PER_SEAT_TAKEN = 4  # riding counts too, just for less
 
     @property
     def rides_driven(self):
-        """Rides I posted that actually ran — departed and not called off."""
+        """Rides I posted that actually ran: departed and not called off."""
         return [r for r in self.rides if r.state == "completed"]
 
     @property
@@ -90,10 +92,22 @@ class User(UserMixin, db.Model):
         return sum(len(r.accepted_requests()) for r in self.rides_driven)
 
     @property
+    def rides_taken(self):
+        """Rides I rode in as an accepted passenger, that actually ran."""
+        return [
+            r
+            for r in self.seat_requests
+            if r.status == "accepted" and r.ride and r.ride.state == "completed"
+        ]
+
+    @property
     def points(self):
+        """Driving earns the most, because that is what the scheme is for,
+        but turning up as a passenger counts as well."""
         return (
             len(self.rides_driven) * self.POINTS_PER_RIDE
             + self.passengers_carried * self.POINTS_PER_PASSENGER
+            + len(self.rides_taken) * self.POINTS_PER_SEAT_TAKEN
         )
 
     @property
@@ -126,8 +140,8 @@ class User(UserMixin, db.Model):
         """Stores a salted hash. The password itself is never saved.
 
         PBKDF2 is named explicitly rather than left to the default, so the
-        same hashes work on every machine — some Python builds (including
-        the one Apple ships) have no scrypt, which is Werkzeug's default.
+        same hashes work on every machine. Some Python builds (including the
+        one Apple ships) have no scrypt, which is Werkzeug's default.
         """
         self.password_hash = generate_password_hash(
             raw_password, method="pbkdf2:sha256"

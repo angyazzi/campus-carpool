@@ -2873,3 +2873,6 @@ legend {
   opacity: 0.85;
   transition: opacity 0.18s ease;
 }
+
+/* The /cars preview page shows each car parked and lit. */
+body .car-track .car { transform: translateX(0); }

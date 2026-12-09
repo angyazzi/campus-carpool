@@ -12,6 +12,20 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32"
+          href="{{ url_for('static', filename='img/favicon-32.png') }}" />
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-180.png') }}" />
+
+    {# How the link looks when it is pasted into WhatsApp. #}
+    <meta property="og:title" content="{{ self.title() }}" />
+    <meta property="og:description"
+          content="Students at USEK share the drive to Kaslik and Zahlé. The driver chooses who rides." />
+    <meta property="og:image"
+          content="{{ url_for('static', filename='img/share-card.jpg', _external=True) }}" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     {% block head %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   </head>
