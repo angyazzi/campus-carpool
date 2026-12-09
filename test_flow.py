@@ -240,6 +240,56 @@ t = token(rider, "/ride/1")
 r = rider.post("/ride/1/feedback", data={"csrf_token": t, "about_id": 1, "rating": 5})
 check("cannot review a ride you were rejected from", r.status_code == 403, f"got {r.status_code}")
 
+print("\n=== feedback: one per person, not one per ride ===")
+# A ride in the past with two accepted passengers, so the driver has two
+# people to rate. This is the case the first version got wrong.
+import datetime as _dt
+from models import Ride as _Ride, SeatRequest as _SR, db as _db
+with app.app_context():
+    past = _Ride(driver_id=1, from_place="Zahle", to_place="USEK Zahle",
+                 depart_at=_dt.datetime(2020, 5, 1, 7, 0), seats_total=3, note="")
+    _db.session.add(past); _db.session.commit()
+    pid = past.id
+    for passenger in (2, 3):
+        _db.session.add(_SR(ride_id=pid, passenger_id=passenger,
+                            message="", status="accepted"))
+    _db.session.commit()
+
+html = driver.get(f"/ride/{pid}").get_data(as_text=True)
+check("driver is offered feedback after the ride ran", "Leave feedback" in html)
+check("driver sees both passengers to rate", "2 still to rate" in html)
+
+t = token(driver, f"/ride/{pid}")
+r = driver.post(f"/ride/{pid}/feedback",
+                data={"csrf_token": t, "about_id": 2, "rating": 5, "comment": "On time"},
+                follow_redirects=True)
+check("first passenger rated", "feedback saved" in r.get_data(as_text=True))
+
+t = token(driver, f"/ride/{pid}")
+r = driver.post(f"/ride/{pid}/feedback",
+                data={"csrf_token": t, "about_id": 3, "rating": 4, "comment": ""},
+                follow_redirects=True)
+check("second passenger rated too", "feedback saved" in r.get_data(as_text=True))
+
+t = token(driver, f"/ride/{pid}")
+r = driver.post(f"/ride/{pid}/feedback",
+                data={"csrf_token": t, "about_id": 2, "rating": 1},
+                follow_redirects=True)
+check("but the same person cannot be rated twice",
+      "already rated that person" in r.get_data(as_text=True))
+
+t = token(driver, f"/ride/{pid}")
+r = driver.post(f"/ride/{pid}/feedback",
+                data={"csrf_token": t, "about_id": 99, "rating": 5})
+check("cannot rate someone who was not on the ride", r.status_code == 403, f"got {r.status_code}")
+
+print("\n=== ratings show on the profile ===")
+prof = outsider.get("/user/2").get_data(as_text=True)
+check("a rating appears on the rated student's profile", "from 1 ride" in prof, prof[:0])
+prof = rider.get("/user/1").get_data(as_text=True)
+check("the driver's record appears on their profile",
+      "Points" in prof and "students carried" in prof.lower())
+
 print("\n=== past rides ===")
 t = token(driver, "/post")
 r = driver.post("/post", data={

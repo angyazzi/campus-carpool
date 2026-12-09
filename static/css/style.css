@@ -2767,3 +2767,11 @@ legend {
   flex: none;
   display: block;
 }
+
+/* A student's standing, on their profile header. */
+.rep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}

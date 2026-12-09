@@ -342,7 +342,11 @@ class Feedback(db.Model):
 
     __tablename__ = "feedback"
     __table_args__ = (
-        db.UniqueConstraint("ride_id", "author_id", name="one_review_per_ride"),
+        # One review per person per ride — not one review per ride. A driver
+        # who carried three passengers has three people to rate.
+        db.UniqueConstraint(
+            "ride_id", "author_id", "about_id", name="one_review_per_person"
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)

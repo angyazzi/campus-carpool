@@ -11,6 +11,14 @@
       <div>
         <h1 style="font-size: 1.5rem">{{ person.full_name }}</h1>
         <p class="muted small">{{ person.studies }}</p>
+        <p class="rep">
+          {% if person.rating %}
+            <span class="stars-static">{{ "★" * person.rating|round|int }}</span>
+            <span class="muted small">{{ person.rating }} from {{ person.rating_count }} ride{{ "" if person.rating_count == 1 else "s" }}</span>
+          {% else %}
+            <span class="muted small">No ratings yet</span>
+          {% endif %}
+        </p>
       </div>
     </div>
   </div>
@@ -19,7 +27,15 @@
     <span class="label">About</span>
     <p style="margin-top: 8px">{{ person.bio or "No bio yet." }}</p>
 
+    {# Driving record. Shown on everybody's profile, because this is what a
+       driver is weighing up when they decide whether to accept someone. #}
     <dl class="contact-list">
+      <dt>Points</dt>
+      <dd>{{ person.points }} <span class="muted small">· {{ person.tier }}</span></dd>
+
+      <dt>Driven</dt>
+      <dd>{{ person.rides_driven|length }} ride{{ "" if person.rides_driven|length == 1 else "s" }}, {{ person.passengers_carried }} student{{ "" if person.passengers_carried == 1 else "s" }} carried</dd>
+
       <dt>Car</dt>
       <dd>{{ person.car or ("Not added" if is_me else "Doesn't drive") }}</dd>
 

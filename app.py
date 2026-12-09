@@ -138,7 +138,43 @@ def add_missing_columns():
     db.session.commit()
 
 
+def repair_stale_constraints():
+    """Rebuild a table whose uniqueness rule has changed.
+
+    Adding a column can be done in place; changing a UniqueConstraint cannot.
+    The feedback table first shipped allowing one review per ride, which was
+    wrong — a driver who carried three passengers has three people to rate.
+
+    This drops the table so create_all() can rebuild it with the right rule,
+    and it only ever does so while the table is empty, so no feedback that
+    somebody actually wrote can be lost.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    if "feedback" not in inspector.get_table_names():
+        return
+
+    names = {c["name"] for c in inspector.get_unique_constraints("feedback")}
+    if "one_review_per_ride" not in names:
+        return  # already the current shape
+
+    rows = db.session.execute(text("SELECT COUNT(*) FROM feedback")).scalar() or 0
+    if rows:
+        app.logger.warning(
+            "feedback table has the old uniqueness rule but holds %s rows — "
+            "leaving it alone rather than discarding them",
+            rows,
+        )
+        return
+
+    app.logger.info("Rebuilding the empty feedback table with the new rule")
+    db.session.execute(text("DROP TABLE feedback"))
+    db.session.commit()
+
+
 with app.app_context():
+    repair_stale_constraints()  # before create_all, so it can rebuild
     db.create_all()
     add_missing_columns()
 
@@ -704,13 +740,17 @@ def ride_detail(ride_id):
     elif my_request is not None and my_request.status == "accepted":
         driver_phone = ride.driver.phone
 
-    # Who I may review for this ride, and whether I already have.
-    reviewable = feedback_partners(ride, current_user)
-    already_reviewed = db.session.scalar(
-        select(Feedback).where(
-            Feedback.ride_id == ride.id, Feedback.author_id == current_user.id
+    # Who I may review for this ride, and who I have already reviewed.
+    partners = feedback_partners(ride, current_user)
+    mine = list(
+        db.session.scalars(
+            select(Feedback).where(
+                Feedback.ride_id == ride.id, Feedback.author_id == current_user.id
+            )
         )
     )
+    done = {f.about_id for f in mine}
+    reviewable = [person for person in partners if person.id not in done]
 
     return render_template(
         "ride.html",
@@ -720,7 +760,7 @@ def ride_detail(ride_id):
         driver_phone=driver_phone,
         passenger_phones=passenger_phones,
         reviewable=reviewable,
-        already_reviewed=already_reviewed,
+        my_reviews=mine,
         reviews=ride.feedback,
     )
 
@@ -1072,11 +1112,13 @@ def leave_feedback(ride_id):
 
     existing = db.session.scalar(
         select(Feedback).where(
-            Feedback.ride_id == ride.id, Feedback.author_id == current_user.id
+            Feedback.ride_id == ride.id,
+            Feedback.author_id == current_user.id,
+            Feedback.about_id == about_id,
         )
     )
     if existing:
-        flash("You've already left feedback for this ride.", "error")
+        flash("You've already rated that person for this ride.", "error")
         return redirect(url_for("ride_detail", ride_id=ride.id))
 
     db.session.add(

@@ -419,10 +419,10 @@
 
   {# --- Feedback, once the ride has actually run ------------------------- #}
 
-  {% if reviewable and not already_reviewed %}
+  {% if reviewable %}
     <div class="card">
       <span class="label">How did it go?</span>
-      <h2 style="margin: 6px 0 14px">Leave feedback</h2>
+      <h2 style="margin: 6px 0 14px">Leave feedback{% if reviewable|length > 1 %} <span class="muted small">· {{ reviewable|length }} still to rate</span>{% endif %}</h2>
       <form method="post" action="{{ url_for('leave_feedback', ride_id=ride.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
 
@@ -464,15 +464,25 @@
         <button class="btn btn-primary" type="submit">Send feedback</button>
       </form>
     </div>
-  {% elif already_reviewed %}
+  {% endif %}
+
+  {% if my_reviews %}
     <div class="card">
       <span class="label">Your feedback</span>
-      <h2 style="margin: 6px 0 10px">
-        {{ "★" * already_reviewed.rating }}<span class="stars-off">{{ "★" * (5 - already_reviewed.rating) }}</span>
-      </h2>
-      {% if already_reviewed.comment %}
-        <p class="request-msg">{{ already_reviewed.comment }}</p>
-      {% endif %}
+      <h2 style="margin: 6px 0 12px">What you said</h2>
+      {% for review in my_reviews %}
+        <div class="request">
+          <div class="spread">
+            <span class="driver-name">{{ review.about.full_name }}</span>
+            <span class="stars-static">
+              {{ "★" * review.rating }}<span class="stars-off">{{ "★" * (5 - review.rating) }}</span>
+            </span>
+          </div>
+          {% if review.comment %}
+            <p class="request-msg">{{ review.comment }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
       <p class="hint">Thanks — this counts toward their standing.</p>
     </div>
   {% endif %}
