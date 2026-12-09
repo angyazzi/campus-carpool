@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Set a new password · USEK Carpool{% endblock %}
+
+{% block body %}
+<main class="auth">
+  <div class="auth-card">
+    {% if expired %}
+      <span class="label">Link expired</span>
+      <h1 style="margin-top: 8px">That link no longer works</h1>
+      <p class="muted small" style="margin-top: 10px">
+        Reset links last an hour and can only be used once. If you've already
+        set a new password, log in with it.
+      </p>
+      <div class="row" style="margin-top: 18px">
+        <a class="btn btn-primary" href="{{ url_for('forgot_password') }}">Send a new link</a>
+        <a class="btn btn-ghost" href="{{ url_for('login') }}">Log in</a>
+      </div>
+    {% else %}
+      <span class="label">Almost there</span>
+      <h1 style="margin-top: 8px">Set a new password</h1>
+
+      <form method="post" style="margin-top: 22px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        {% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+        <label class="field">
+          <span>New password</span>
+          <input type="password" name="password" autocomplete="new-password"
+                 required minlength="6" placeholder="At least 6 characters" />
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Save it</button>
+      </form>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

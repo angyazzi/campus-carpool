@@ -19,6 +19,7 @@ import os, re, sys, tempfile
 tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{tmp}/test.db"
 os.environ["SECRET_KEY"] = "test-key"
+os.environ["ALLOWED_EMAIL_DOMAIN"] = ""  # the suite uses @uni.edu addresses
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app import app  # noqa: E402
@@ -289,6 +290,127 @@ check("a rating appears on the rated student's profile", "from 1 ride" in prof, 
 prof = rider.get("/user/1").get_data(as_text=True)
 check("the driver's record appears on their profile",
       "Points" in prof and "students carried" in prof.lower())
+
+print("\n=== editing a ride ===")
+t = token(driver, "/post")
+r = driver.post("/post", data={
+    "csrf_token": t, "from_place": "Adonis", "to_place": "USEK Kaslik",
+    "date": "2027-09-01", "time": "09:00", "seats": "3", "note": "first note",
+}, follow_redirects=True)
+# Read the id off the page we landed on rather than guessing it.
+EDIT = int(r.request.path.rsplit("/", 1)[-1])
+html = driver.get(f"/ride/{EDIT}").get_data(as_text=True)
+check("the driver sees an Edit button", f"/ride/{EDIT}/edit" in html)
+check("nobody else does", f"/ride/{EDIT}/edit" not in rider.get(f"/ride/{EDIT}").get_data(as_text=True))
+
+t = token(outsider, f"/ride/{EDIT}/edit")
+r = outsider.post(f"/ride/{EDIT}/edit", data={"csrf_token": t, "from_place": "x",
+    "to_place": "y", "date": "2027-09-01", "time": "09:00", "seats": "2", "note": ""})
+check("a stranger cannot edit someone's ride", r.status_code == 403, f"got {r.status_code}")
+
+t = token(driver, f"/ride/{EDIT}/edit")
+r = driver.post(f"/ride/{EDIT}/edit", data={"csrf_token": t, "from_place": "Adonis",
+    "to_place": "USEK Kaslik", "date": "2027-09-01", "time": "10:30", "seats": "4",
+    "note": "changed my mind"}, follow_redirects=True)
+html = r.get_data(as_text=True)
+check("the ride is updated", "Ride updated" in html and "changed my mind" in html)
+check("the new seat count shows", "4 of 4 seats left" in html)
+
+# accept somebody, then try to cut the seats below them
+t = token(rider, f"/ride/{EDIT}")
+rider.post(f"/ride/{EDIT}/request", data={"csrf_token": t, "message": ""}, follow_redirects=True)
+page = driver.get(f"/ride/{EDIT}").get_data(as_text=True)
+req_id = re.search(r"/request/(\d+)/accept", page).group(1)
+t = token(driver, f"/ride/{EDIT}")
+driver.post(f"/request/{req_id}/accept", data={"csrf_token": t}, follow_redirects=True)
+t = token(driver, f"/ride/{EDIT}/edit")
+r = driver.post(f"/ride/{EDIT}/edit", data={"csrf_token": t, "from_place": "Adonis",
+    "to_place": "USEK Kaslik", "date": "2027-09-01", "time": "10:30", "seats": "0",
+    "note": ""}, follow_redirects=True)
+check("seats cannot be cut below the people already accepted",
+      "between 1 and 6" in r.get_data(as_text=True))
+
+# A second passenger on board, so cutting to 1 seat would evict somebody.
+t = token(outsider, f"/ride/{EDIT}")
+outsider.post(f"/ride/{EDIT}/request", data={"csrf_token": t, "message": ""},
+              follow_redirects=True)
+page = driver.get(f"/ride/{EDIT}").get_data(as_text=True)
+second = re.findall(r"/request/(\d+)/accept", page)[-1]
+t = token(driver, f"/ride/{EDIT}")
+driver.post(f"/request/{second}/accept", data={"csrf_token": t}, follow_redirects=True)
+
+t = token(driver, f"/ride/{EDIT}/edit")
+r = driver.post(f"/ride/{EDIT}/edit", data={"csrf_token": t, "from_place": "Adonis",
+    "to_place": "USEK Kaslik", "date": "2027-09-01", "time": "10:30", "seats": "1",
+    "note": ""}, follow_redirects=True)
+# Jinja escapes the apostrophe, so match on a plain stretch of the sentence.
+check("cutting seats below the people on board is refused",
+      "go below 2 seats" in r.get_data(as_text=True))
+
+print("\n=== passwords ===")
+t = token(driver, "/profile/password")
+r = driver.post("/profile/password", data={"csrf_token": t, "current": "wrong",
+                "password": "brandnew1"}, follow_redirects=True)
+check("the wrong current password is refused",
+      "your current password" in r.get_data(as_text=True))
+
+t = token(driver, "/profile/password")
+r = driver.post("/profile/password", data={"csrf_token": t, "current": "secret123",
+                "password": "short"}, follow_redirects=True)
+check("a too-short new password is refused", "at least 6" in r.get_data(as_text=True))
+
+t = token(driver, "/profile/password")
+r = driver.post("/profile/password", data={"csrf_token": t, "current": "secret123",
+                "password": "brandnew1"}, follow_redirects=True)
+check("the password changes", "Password changed" in r.get_data(as_text=True))
+
+fresh = app.test_client()
+t = token(fresh)
+r = fresh.post("/login", data={"csrf_token": t, "email": "driver@uni.edu",
+               "password": "secret123"}, follow_redirects=True)
+check("the old password stops working", "Wrong email or password" in r.get_data(as_text=True))
+t = token(fresh)
+r = fresh.post("/login", data={"csrf_token": t, "email": "driver@uni.edu",
+               "password": "brandnew1"}, follow_redirects=True)
+check("the new password works", "Wrong email or password" not in r.get_data(as_text=True))
+
+print("\n=== reset links ===")
+import app as _app
+with app.app_context():
+    from models import User as _U
+    u = _app.db.session.scalar(_app.select(_U).where(_U.email == "rider@uni.edu"))
+    good = _app.make_reset_token(u)
+
+anon = app.test_client()
+check("a forged token is rejected", "no longer works" in
+      anon.get("/reset/not-a-real-token").get_data(as_text=True))
+check("a real token opens the form", "Set a new password" in
+      anon.get(f"/reset/{good}").get_data(as_text=True))
+
+t = token(anon, f"/reset/{good}")
+r = anon.post(f"/reset/{good}", data={"csrf_token": t, "password": "resetpass1"},
+              follow_redirects=True)
+check("the reset works", "you can log in now" in r.get_data(as_text=True))
+check("and the same link cannot be used twice", "no longer works" in
+      anon.get(f"/reset/{good}").get_data(as_text=True))
+
+r = anon.post("/forgot", data={"csrf_token": token(anon, "/forgot"),
+              "email": "nobody@uni.edu"}, follow_redirects=True)
+check("an unknown address gets the same answer", "On its way" in r.get_data(as_text=True))
+
+print("\n=== university addresses only ===")
+import importlib
+_app.ALLOWED_EMAIL_DOMAIN = "usek.edu.lb"
+strict = app.test_client()
+t = token(strict, "/signup")
+r = strict.post("/signup", data={"csrf_token": t, "email": "someone@gmail.com",
+                "password": "secret123"}, follow_redirects=True)
+check("an outside address is turned away", "has to end in @usek.edu.lb" in r.get_data(as_text=True))
+t = token(strict, "/signup")
+r = strict.post("/signup", data={"csrf_token": t, "email": "student@usek.edu.lb",
+                "password": "secret123"}, follow_redirects=True)
+check("a university address is accepted", "Tell us who you are" in r.get_data(as_text=True))
+_app.ALLOWED_EMAIL_DOMAIN = ""
 
 print("\n=== past rides ===")
 t = token(driver, "/post")

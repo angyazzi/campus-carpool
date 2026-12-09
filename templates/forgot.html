@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Forgot your password · USEK Carpool{% endblock %}
+
+{% block body %}
+<main class="auth">
+  <div class="auth-card">
+    {% if sent %}
+      <span class="label">Check your inbox</span>
+      <h1 style="margin-top: 8px">On its way</h1>
+      <p class="muted small" style="margin-top: 10px">
+        If <strong>{{ email }}</strong> has an account, a reset link is on its
+        way to it. The link works once and expires in an hour.
+      </p>
+      <p class="hint">
+        Nothing arrived? Check the address you typed, or ask whoever runs the
+        site — on a laptop the link is written to the server console rather
+        than emailed.
+      </p>
+      <a class="btn btn-ghost btn-block" style="margin-top: 18px"
+         href="{{ url_for('login') }}">Back to log in</a>
+    {% else %}
+      <span class="label">Locked out</span>
+      <h1 style="margin-top: 8px">Forgot your password</h1>
+      <p class="muted small" style="margin-top: 6px">
+        Tell us your email and we'll send a link to set a new one.
+      </p>
+
+      <form method="post" style="margin-top: 22px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="email" required
+                 placeholder="you@usek.edu.lb" />
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Send the link</button>
+      </form>
+
+      <p class="auth-switch">
+        Remembered it? <a href="{{ url_for('login') }}">Log in</a>
+      </p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

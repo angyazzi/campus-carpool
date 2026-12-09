@@ -71,6 +71,15 @@ elif database_url.startswith("postgresql://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
+# Only university addresses may sign up. Set ALLOWED_EMAIL_DOMAIN to an empty
+# string to let anybody in — useful when demonstrating the site.
+#
+# Note this guards sign-up only. It is not proof the address is real: nothing
+# is sent to it and nothing is clicked, so anyone could invent a name at the
+# right domain. Verifying for real means emailing a link, which needs a mail
+# service; see the README.
+ALLOWED_EMAIL_DOMAIN = os.environ.get("ALLOWED_EMAIL_DOMAIN", "usek.edu.lb").strip().lower()
+
 db.init_app(app)
 
 login_manager = LoginManager(app)
@@ -437,7 +446,10 @@ def signup():
         return redirect(url_for("board"))
 
     def page(error=None, email=""):
-        return render_template("signup.html", error=error, email=email)
+        return render_template(
+            "signup.html", error=error, email=email,
+            allowed_domain=ALLOWED_EMAIL_DOMAIN,
+        )
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -445,6 +457,12 @@ def signup():
 
         if not email or "@" not in email:
             return page("That email address doesn't look right.", email)
+        if ALLOWED_EMAIL_DOMAIN and not email.endswith("@" + ALLOWED_EMAIL_DOMAIN):
+            return page(
+                f"Use your university address — it has to end in "
+                f"@{ALLOWED_EMAIL_DOMAIN}.",
+                email,
+            )
         if len(password) < 6:
             return page("Use a password of at least 6 characters.", email)
         if db.session.scalar(select(User).where(User.email == email)):
@@ -491,6 +509,154 @@ def login():
 def logout():
     logout_user()
     return redirect(url_for("login"))
+
+
+# ---------------------------------------------------------------------------
+# Passwords
+# ---------------------------------------------------------------------------
+
+
+def reset_serialiser():
+    """Signs password-reset links with the app's secret key.
+
+    itsdangerous ships with Flask, so this needs nothing extra installed.
+    """
+    from itsdangerous import URLSafeTimedSerializer
+
+    return URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="password-reset")
+
+
+def make_reset_token(user):
+    """A link that works once, for one hour.
+
+    The user's current password hash goes into the signature, so the moment
+    the password changes every outstanding link for that account stops
+    working — a one-time token without needing a table to track it.
+    """
+    return reset_serialiser().dumps({"id": user.id, "h": user.password_hash[-24:]})
+
+
+def read_reset_token(token, max_age=3600):
+    from itsdangerous import BadSignature, SignatureExpired
+
+    try:
+        data = reset_serialiser().loads(token, max_age=max_age)
+    except (BadSignature, SignatureExpired):
+        return None
+
+    user = db.session.get(User, data.get("id"))
+    if user is None or user.password_hash[-24:] != data.get("h"):
+        return None  # already used, or the password changed since
+    return user
+
+
+def deliver_reset_link(user, link):
+    """Send the reset link, if this deployment can send mail.
+
+    With SMTP configured in the environment it is emailed. Without it, the
+    link is written to the server log instead — which is how this runs on a
+    laptop, and is stated plainly in the README rather than pretended about.
+    """
+    host = os.environ.get("SMTP_HOST")
+    if not host:
+        app.logger.warning("PASSWORD RESET for %s — no mail configured: %s", user.email, link)
+        return False
+
+    import smtplib
+    from email.message import EmailMessage
+
+    note = EmailMessage()
+    note["Subject"] = "Reset your USEK Carpool password"
+    note["From"] = os.environ.get("SMTP_FROM", "no-reply@usek-carpool")
+    note["To"] = user.email
+    note.set_content(
+        "Someone asked to reset the password on your USEK Carpool account.\n\n"
+        f"{link}\n\n"
+        "The link works once and expires in an hour. If this wasn't you, "
+        "ignore this message — nothing has changed."
+    )
+
+    try:
+        with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", 587)), timeout=10) as server:
+            server.starttls()
+            user_name = os.environ.get("SMTP_USER")
+            if user_name:
+                server.login(user_name, os.environ.get("SMTP_PASSWORD", ""))
+            server.send_message(note)
+        return True
+    except Exception as error:  # a broken mailbox must not break the page
+        app.logger.error("Could not send the reset email: %s", error)
+        return False
+
+
+@app.route("/forgot", methods=["GET", "POST"])
+def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for("change_password"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        user = db.session.scalar(select(User).where(User.email == email))
+
+        if user:
+            link = url_for(
+                "reset_password", token=make_reset_token(user), _external=True
+            )
+            deliver_reset_link(user, link)
+
+        # The same answer either way, so this page can't be used to find out
+        # which addresses have accounts.
+        return render_template("forgot.html", sent=True, email=email)
+
+    return render_template("forgot.html", sent=False, email="")
+
+
+@app.route("/reset/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    user = read_reset_token(token)
+    if user is None:
+        return render_template("reset.html", token=token, expired=True, error=None)
+
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        if len(password) < 6:
+            return render_template(
+                "reset.html",
+                token=token,
+                expired=False,
+                error="Use a password of at least 6 characters.",
+            )
+
+        user.set_password(password)
+        db.session.commit()  # this also kills the link that got us here
+
+        flash("Password changed — you can log in now", "ok")
+        return redirect(url_for("login"))
+
+    return render_template("reset.html", token=token, expired=False, error=None)
+
+
+@app.route("/profile/password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    if request.method == "POST":
+        current = request.form.get("current", "")
+        fresh = request.form.get("password", "")
+
+        if not current_user.check_password(current):
+            return render_template("password.html", error="That isn't your current password.")
+        if len(fresh) < 6:
+            return render_template(
+                "password.html", error="Use a password of at least 6 characters."
+            )
+
+        current_user.set_password(fresh)
+        db.session.commit()
+
+        flash("Password changed", "ok")
+        return redirect(url_for("my_profile"))
+
+    return render_template("password.html", error=None)
 
 
 @app.route("/profile/setup", methods=["GET", "POST"])
@@ -666,7 +832,11 @@ def post_ride():
 
         if error:
             return render_template(
-                "post.html", error=error, form=request.form, campuses=CAMPUSES
+                "post.html",
+                error=error,
+                form=request.form,
+                campuses=CAMPUSES,
+                editing=None,
             )
 
         ride = Ride(
@@ -686,7 +856,12 @@ def post_ride():
 
     today = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
     return render_template(
-        "post.html", error=None, form={"date": today}, today=today, campuses=CAMPUSES
+        "post.html",
+        error=None,
+        form={"date": today},
+        today=today,
+        campuses=CAMPUSES,
+        editing=None,
     )
 
 
@@ -720,6 +895,110 @@ def get_ride_or_404(ride_id):
     if ride is None:
         abort(404)
     return ride
+
+
+@app.route("/ride/<int:ride_id>/edit", methods=["GET", "POST"])
+@profile_required
+def edit_ride(ride_id):
+    """Change the details of a ride you posted.
+
+    Plans move. Rather than make a driver cancel and repost — which would
+    throw away everyone who had already asked for a seat — they can adjust
+    the ride in place. Passengers who are already on board stay on board.
+
+    The one thing that cannot be done is cutting the seats below the number
+    of people already accepted, which would mean silently throwing somebody
+    out of the car.
+    """
+    ride = get_ride_or_404(ride_id)
+
+    if ride.driver_id != current_user.id:
+        abort(403)
+    if ride.status == "cancelled" or ride.has_departed:
+        flash("This ride can't be changed any more.", "error")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    if request.method == "POST":
+        from_place = request.form.get("from_place", "").strip()
+        to_place = request.form.get("to_place", "").strip()
+        note = request.form.get("note", "").strip()[:200]
+
+        try:
+            seats_total = int(request.form.get("seats", "0"))
+        except ValueError:
+            seats_total = 0
+
+        error = None
+        depart_at = None
+        taken = ride.seats_taken
+
+        if not from_place or not to_place:
+            error = "Fill in where the ride starts and where it ends."
+        elif not 1 <= seats_total <= 6:
+            error = "Offer between 1 and 6 seats."
+        elif seats_total < taken:
+            error = (
+                f"You've already accepted {taken} "
+                f"passenger{'' if taken == 1 else 's'}, so you can't drop below "
+                f"{taken} seat{'' if taken == 1 else 's'}."
+            )
+        else:
+            try:
+                depart_at = from_local(
+                    datetime.strptime(
+                        f"{request.form.get('date','')} {request.form.get('time','')}",
+                        "%Y-%m-%d %H:%M",
+                    )
+                )
+            except ValueError:
+                error = "Pick a date and a departure time."
+
+        if error is None and depart_at <= utcnow():
+            error = "That time has already passed. Pick a later one."
+
+        if error:
+            return render_template(
+                "post.html",
+                error=error,
+                form=request.form,
+                campuses=CAMPUSES,
+                editing=ride,
+                today=datetime.now(LOCAL_TZ).strftime("%Y-%m-%d"),
+            )
+
+        ride.from_place = from_place[:60]
+        ride.to_place = to_place[:60]
+        ride.depart_at = depart_at
+        ride.seats_total = seats_total
+        ride.note = note
+        for field, value in read_pins().items():
+            setattr(ride, field, value)
+        db.session.commit()
+
+        flash("Ride updated", "ok")
+        return redirect(url_for("ride_detail", ride_id=ride.id))
+
+    # Fill the form with what the ride currently says.
+    local = to_local(ride.depart_at)
+    return render_template(
+        "post.html",
+        error=None,
+        editing=ride,
+        today=datetime.now(LOCAL_TZ).strftime("%Y-%m-%d"),
+        campuses=CAMPUSES,
+        form={
+            "from_place": ride.from_place,
+            "to_place": ride.to_place,
+            "date": local.strftime("%Y-%m-%d"),
+            "time": local.strftime("%H:%M"),
+            "seats": str(ride.seats_total),
+            "note": ride.note,
+            "from_lat": ride.from_lat or "",
+            "from_lng": ride.from_lng or "",
+            "to_lat": ride.to_lat or "",
+            "to_lng": ride.to_lng or "",
+        },
+    )
 
 
 @app.get("/ride/<int:ride_id>")
