@@ -578,11 +578,28 @@ a {
   pointer-events: none;
 }
 
+/* Sits above the threads but below the words: the copy stays legible while
+   the field keeps moving on the right, where there is nothing to read. */
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    rgba(5, 20, 48, 0.92) 0%,
+    rgba(5, 20, 48, 0.78) 26%,
+    rgba(5, 20, 48, 0.25) 48%,
+    rgba(5, 20, 48, 0) 64%
+  );
+  pointer-events: none;
+}
+
 .hero-inner {
   position: relative;
   z-index: 2;
   width: 100%;
-  margin: auto 0; /* centre when there is room, never overflow upward */
+  margin-top: auto; /* centre vertically when there is room… */
+  margin-bottom: auto; /* …without disturbing .shell's horizontal centring */
 }
 
 .eyebrow {
