@@ -2775,3 +2775,33 @@ legend {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* --- The university logo ------------------------------------------------
+   The artwork is navy on transparency, so on the dark navigation bar it
+   needs a light plate behind it to be visible at all. */
+
+.usek-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(6, 26, 63, 0.25);
+}
+
+.usek-chip img {
+  display: block;
+  width: auto;
+}
+
+/* Beside the logo, "Carpool" is the part that is ours. */
+.brand-name {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0.92;
+}
+
+.footer-brand .usek-chip {
+  box-shadow: none;
+}
