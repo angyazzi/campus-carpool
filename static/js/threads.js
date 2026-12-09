@@ -19,20 +19,20 @@
 
   // --- shape of the field -------------------------------------------------
 
-  const LINES = 46; // enough to read as a surface, few enough to stay smooth
-  const STEP = 14; // pixels between sample points along each line
-  const SPREAD = 0.52; // how much of the hero height the band occupies
+  const LINES = 60; // enough to read as a surface, few enough to stay smooth
+  const STEP = 12; // pixels between sample points along each line
+  const SPREAD = 0.82; // how much of the hero height the band occupies
 
   // Three waves of different wavelength added together, so the ridges never
   // repeat on an obvious beat.
   const WAVES = [
-    { length: 0.0016, height: 42, speed: 0.00018 },
-    { length: 0.0031, height: 22, speed: -0.00029 },
-    { length: 0.0067, height: 9, speed: 0.00044 },
+    { length: 0.0013, height: 96, speed: 0.00016 },
+    { length: 0.0027, height: 44, speed: -0.00026 },
+    { length: 0.0059, height: 17, speed: 0.00041 },
   ];
 
-  const PUSH_RADIUS = 240; // how far the cursor is felt
-  const PUSH_STRENGTH = 70; // how far it shoves a line at the centre
+  const PUSH_RADIUS = 300; // how far the cursor is felt
+  const PUSH_STRENGTH = 105; // how far it shoves a line at the centre
 
   let width = 0;
   let height = 0;
@@ -72,7 +72,10 @@
 
       // Lines near the middle of the band swing widest, which is what gives
       // the field its ribbon shape rather than looking like ruled paper.
-      const swing = Math.cos(offset * Math.PI * 0.5);
+      // The extra term makes neighbouring lines disagree slightly, so they
+      // crowd into bright ridges in places and open up in others.
+      const swing =
+        Math.cos(offset * Math.PI * 0.5) * (0.78 + 0.22 * Math.sin(i * 0.42));
 
       ctx.beginPath();
 
@@ -102,13 +105,13 @@
       }
 
       // Brightest through the middle of the band, fading at both edges, with
-      // a warm cast on a few so the field isn't flatly monochrome.
-      const fade = Math.pow(swing, 1.6);
-      const warm = i % 7 === 0;
+      // a warm cast on every sixth line so the field isn't flatly monochrome.
+      const fade = Math.pow(Math.max(0, swing), 1.35);
+      const warm = i % 6 === 0;
       ctx.strokeStyle = warm
-        ? `rgba(226, 192, 125, ${0.05 + fade * 0.2})`
-        : `rgba(226, 236, 255, ${0.03 + fade * 0.16})`;
-      ctx.lineWidth = warm ? 1.1 : 0.9;
+        ? `rgba(232, 200, 122, ${0.1 + fade * 0.42})`
+        : `rgba(214, 230, 255, ${0.07 + fade * 0.3})`;
+      ctx.lineWidth = warm ? 1.25 : 1;
       ctx.stroke();
     }
   }

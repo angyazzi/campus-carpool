@@ -536,12 +536,12 @@ a {
 .hero {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   /* Exactly one screen, never more, so the road and the car are always in
      view without scrolling. */
   height: 100svh;
-  min-height: 600px;
-  padding: calc(var(--nav-h) + 20px) 0 215px;
+  min-height: 620px;
+  padding: calc(var(--nav-h) + 24px) 0 196px;
   overflow: hidden;
   background: var(--royal-ink);
   color: var(--white);
@@ -565,15 +565,16 @@ a {
   z-index: 0;
   background:
     radial-gradient(
-      900px 620px at 22% 34%,
-      rgba(47, 98, 196, 0.5),
-      rgba(10, 37, 89, 0) 70%
+      1000px 700px at 18% 28%,
+      rgba(47, 98, 196, 0.42),
+      rgba(6, 26, 63, 0) 68%
     ),
     radial-gradient(
-      700px 460px at 86% 18%,
-      rgba(201, 162, 77, 0.14),
-      rgba(10, 37, 89, 0) 70%
-    );
+      760px 500px at 88% 14%,
+      rgba(216, 180, 95, 0.12),
+      rgba(6, 26, 63, 0) 70%
+    ),
+    linear-gradient(to bottom, rgba(6, 26, 63, 0) 55%, rgba(4, 16, 38, 0.85) 100%);
   pointer-events: none;
 }
 
@@ -581,6 +582,7 @@ a {
   position: relative;
   z-index: 2;
   width: 100%;
+  margin: auto 0; /* centre when there is room, never overflow upward */
 }
 
 .eyebrow {
@@ -637,8 +639,8 @@ a {
 }
 
 .hero-lede {
-  max-width: 46ch;
-  margin-top: 26px;
+  max-width: 42ch;
+  margin-top: 22px;
   font-size: 1.0625rem;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -725,7 +727,7 @@ a {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 215px;
+  height: 196px;
   pointer-events: none;
   z-index: 3;
 }
@@ -882,18 +884,39 @@ body.parked .car-beam {
   }
 }
 
-/* On a short laptop screen the three lines plus the form need the room. */
-@media (max-height: 760px) {
+/* Most laptop viewports land here once the browser's own bars are taken
+   off, so this is the common case rather than an edge case. */
+@media (max-height: 900px) {
   .hero-title {
-    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-size: clamp(2rem, 4.6vw, 3.5rem);
   }
 
   .hero-lede {
     margin-top: 16px;
+    max-width: 50ch;
+    font-size: 1rem;
   }
 
   .hero-search {
     margin-top: 20px;
+  }
+
+  .hero-quick {
+    margin-top: 14px;
+  }
+}
+
+@media (max-height: 740px) {
+  .hero {
+    padding-bottom: 172px;
+  }
+
+  .hero-road {
+    height: 172px;
+  }
+
+  .hero-lede {
+    display: none; /* the headline and the search bar are what matter */
   }
 }
 
