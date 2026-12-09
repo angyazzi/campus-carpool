@@ -1016,7 +1016,6 @@ body.parked .car-beam {
   display: grid;
   grid-template-columns: 1fr;
   gap: 22px;
-  counter-reset: step;
 }
 
 @media (min-width: 860px) {
@@ -1038,19 +1037,6 @@ body.parked .car-beam {
 .step:hover {
   transform: translateY(-5px);
   box-shadow: var(--shadow-lift);
-}
-
-.step::before {
-  counter-increment: step;
-  content: counter(step, decimal-leading-zero);
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--gold-deep);
 }
 
 .step h3 {

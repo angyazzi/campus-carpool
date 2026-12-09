@@ -13,7 +13,7 @@
  <div class="ride-layout">
 
   {# ---------------------------------------------------------------------
-     The ride itself — pinned on the left once there's room for two columns
+     The ride itself, pinned left once there's room for two columns
      --------------------------------------------------------------------- #}
   <div class="ride-main">
   <div class="card">
@@ -66,7 +66,7 @@
           <span class="live-dot" aria-hidden="true"></span>
           <span>
             <strong>{{ ride.driver.first_name }} is on the road</strong>
-            — position updated <span data-live-age>just now</span>
+            · updated <span data-live-age>just now</span>
           </span>
         </div>
       {% else %}
@@ -74,7 +74,7 @@
           <span class="live-dot" aria-hidden="true"></span>
           <span>
             <strong>{{ ride.driver.first_name }} is on the road</strong>
-            — position updated <span data-live-age>just now</span>
+            · updated <span data-live-age>just now</span>
           </span>
         </div>
       {% endif %}
@@ -144,7 +144,7 @@
 
       {% if ride.state == 'full' and pending %}
         <div class="note">
-          The ride is full. These students stay on the list — accept one only
+          The ride is full. These students stay on the list. Accept one only
           if a seat opens up again.
         </div>
       {% elif ride.state == 'cancelled' %}
@@ -308,7 +308,7 @@
           <div>
             <span class="label">Your request</span>
             <h2>
-              You're in{% if ride.state == 'cancelled' %} — but the ride was cancelled{% endif %}
+              You're in{% if ride.state == 'cancelled' %}, but the ride was cancelled{% endif %}
             </h2>
           </div>
           {{ badge('cancelled' if ride.state == 'cancelled' else 'accepted') }}
@@ -353,7 +353,7 @@
         </div>
         <p class="muted small">
           {{ ride.driver.first_name }} declined your request for this ride.
-          Have a look at the board — other students drive the same way.
+          Other students drive the same way.
         </p>
         <div class="card-foot">
           <a class="btn btn-ghost btn-sm" href="{{ url_for('board') }}">Back to the board</a>
@@ -446,7 +446,7 @@
           </p>
         {% endif %}
 
-        {# Radio buttons styled as stars — works with the keyboard and
+        {# Radio buttons styled as stars, so this works with the keyboard and
            without JavaScript, unlike a row of clickable icons. #}
         <div class="field">
           <span>Score</span>
@@ -487,7 +487,7 @@
           {% endif %}
         </div>
       {% endfor %}
-      <p class="hint">Thanks — this counts toward their standing.</p>
+      <p class="hint">Thanks. This counts toward their standing.</p>
     </div>
   {% endif %}
 

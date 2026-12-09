@@ -51,7 +51,7 @@
       </datalist>
     </label>
 
-    {# Two pins instead of a guessed address. Optional — a ride typed
+    {# Two pins instead of a guessed address. Optional: a ride typed
        without touching the map saves fine, it just shows no map. #}
     <div class="field">
       <span>Pin the route <span class="muted">(optional)</span></span>
@@ -117,7 +117,7 @@
     {% if not current_user.car_model %}
       <div class="note">
         Your profile has no car details yet. Passengers see the car once you
-        accept them — <a href="{{ url_for('edit_profile') }}">add it now</a>.
+        accept them. <a href="{{ url_for('edit_profile') }}">Add it now</a>.
       </div>
     {% endif %}
 

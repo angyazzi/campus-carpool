@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "_logo.html" import logo %}
-{% block title %}USEK Carpool — share the drive to Kaslik and Zahlé{% endblock %}
+{% block title %}USEK Carpool · Kaslik and Zahlé{% endblock %}
 
 {% block body %}
 
 {# ===========================================================================
-   HERO — the page-load sequence
+   HERO: the page-load sequence
    A car drives in from the right and stops. Its headlights sweep the road,
    and as it settles the headline rises a line at a time, then the lede, then
    the search bar. Everything is driven by one class on <body> (see app.js),
@@ -25,9 +25,8 @@
     </h1>
 
     <p class="hero-lede r" data-step="4">
-      The same cars climb the same road to Kaslik every morning, three
-      quarters empty. This board puts those seats where someone can find
-      them — and leaves the choosing where it belongs, with the driver.
+      The same cars climb the same road every morning, three quarters
+      empty. This board puts those seats where somebody can find them.
     </p>
 
     {# The search bar lands last, once the sentence has finished. #}
@@ -61,7 +60,7 @@
 
 
 {# ===========================================================================
-   MARQUEE — a moving band of the places students actually travel from
+   MARQUEE: the places students actually travel from
    =========================================================================== #}
 <div class="marquee" aria-hidden="true">
   <div class="marquee-row">
@@ -82,7 +81,7 @@
 
 
 {# ===========================================================================
-   HOW IT WORKS — a real sequence, so really numbered
+   HOW IT WORKS
    =========================================================================== #}
 <section class="section" id="how">
   <div class="shell">
@@ -107,8 +106,7 @@
         </div>
         <h3>Someone posts a ride</h3>
         <p>
-          A student already making the drive drops two pins, names the hour,
-          and says how many seats are going spare.
+          Two pins, an hour, and however many seats are going spare.
         </p>
       </article>
 
@@ -121,8 +119,8 @@
         </div>
         <h3>You ask for a seat</h3>
         <p>
-          Say where you can meet them. Your request waits its turn — it holds
-          nothing, books nothing, and promises nothing.
+          Say where you can meet them. Your request waits its turn. It books
+          nothing and promises nothing.
         </p>
       </article>
 
@@ -138,8 +136,8 @@
         </div>
         <h3>The driver decides</h3>
         <p>
-          Your name, major, year and rating, in front of them. They accept or
-          they don't. Numbers change hands only after they do.
+          Your name, major, year and rating, in front of them. They accept,
+          or they don't.
         </p>
       </article>
     </div>
@@ -148,7 +146,7 @@
 
 
 {# ===========================================================================
-   LIVE MAP — the feature worth showing off
+   LIVE MAP
    =========================================================================== #}
 <section class="section section-dark split" id="live">
   <div class="shell split-grid">
@@ -156,13 +154,12 @@
       <span class="label r">Live on the map</span>
       <h2 class="r">Watch the car coming before you ask.</h2>
       <p class="r">
-        A driver can go live for a single ride. You see the car on the road
-        and work out for yourself whether that route really comes past your
-        corner — before you ask anyone for anything.
+        A driver can go live for a single ride. Watch the car move and decide
+        for yourself whether that route really comes past your corner.
       </p>
       <ul class="ticks r">
         <li>Two pins on a map instead of a guessed address</li>
-        <li>Off by default — the driver turns it on, per ride</li>
+        <li>Off by default. The driver switches it on, per ride</li>
         <li>Goes quiet by itself two minutes after the last update</li>
         <li>No history is kept, only the latest point</li>
       </ul>
@@ -202,7 +199,7 @@
 
 
 {# ===========================================================================
-   POINTS — the reward scheme
+   POINTS
    =========================================================================== #}
 <section class="section" id="points">
   <div class="shell split-grid reverse">
@@ -227,10 +224,9 @@
       <span class="label r">Points &amp; recognition</span>
       <h2 class="r">Driving other people should count for something.</h2>
       <p class="r">
-        {{ per_ride }} points for finishing a ride, {{ per_passenger }} for
-        every student in the car. Totals are counted from the rides
-        themselves, so there is nothing to game — and at the end of the year
-        the university knows exactly who did the driving.
+        {{ per_ride }} points for finishing a ride. {{ per_passenger }} for
+        every student in the car. Counted from the rides themselves, so there
+        is nothing to game.
       </p>
       <a class="btn btn-primary r" href="{{ url_for('drivers') if current_user.is_authenticated else url_for('signup') }}">See the standings</a>
     </div>
@@ -239,18 +235,21 @@
 
 
 {# ===========================================================================
-   PRIVACY
+   SWAPPING NUMBERS
    =========================================================================== #}
 <section class="section section-tint">
   <div class="shell split-grid">
     <div class="split-copy">
-      <span class="label r">Your number</span>
-      <h2 class="r">Nobody gets your phone number by browsing.</h2>
+      <span class="label r">Getting in touch</span>
+      <h2 class="r">The yes is what unlocks the phone.</h2>
       <p class="r">
-        A number is never on the board, never on a profile, and never in the
-        page before it is allowed to be. The server checks that two students
-        are genuinely on the same ride through an accepted request — and if
-        the passenger cancels, it stops being shared again.
+        Accepted? Their number lands on your screen and yours lands on theirs,
+        at the same moment. One tap opens WhatsApp and you sort out the corner
+        and the hour between you.
+      </p>
+      <p class="r" style="margin-top: 14px">
+        Until that yes, there is nothing to see. No number on the board, none
+        on a profile, none hiding in the page.
       </p>
     </div>
 
@@ -261,11 +260,11 @@
           <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
         </div>
         <div class="promise-row">
-          <span>Request sent, waiting</span>
+          <span>You asked. Still waiting.</span>
           <span class="promise-num">•••&nbsp;•••&nbsp;•••</span>
         </div>
         <div class="promise-row is-open">
-          <span><strong>Driver accepted you</strong></span>
+          <span><strong>You're in. Here's Maya.</strong></span>
           <span class="promise-num">+961 71 541 678</span>
         </div>
       </div>
@@ -300,7 +299,7 @@
       {{ logo(30) }}
       <span>Carpool · Kaslik &amp; Zahlé</span>
     </span>
-    <span>A student project — not an official USEK service.</span>
+    <span>A student project. Not an official USEK service.</span>
   </div>
 </footer>
 

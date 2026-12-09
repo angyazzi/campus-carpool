@@ -10,7 +10,7 @@
     <div class="board-banner-copy">
       <span class="label">The board</span>
       <h1>Every ride still to leave</h1>
-      <p>Soonest first. Ask for a seat — the driver reads your profile and decides.</p>
+      <p>Soonest first. Ask for a seat, and the driver decides.</p>
       <a class="btn btn-gold-solid" href="{{ url_for('post_ride') }}">Post a ride</a>
     </div>
 
@@ -55,7 +55,7 @@
      bookmarked, and the back button behaves the way people expect. #}
   <form class="filters" method="get" action="{{ url_for('board') }}">
     <input type="search" name="q" value="{{ search }}"
-           placeholder="Search a place — Jounieh, Kaslik…"
+           placeholder="Search a place: Jounieh, Kaslik…"
            aria-label="Search by pick-up or drop-off place" />
     <input type="date" name="date" value="{{ on_date }}" aria-label="Filter by date" />
     <button class="btn btn-primary btn-sm" type="submit">Search</button>
@@ -113,7 +113,7 @@
             <span class="empty-road"></span>
             <span class="empty-car"></span>
           </div>
-          <h2>The road's empty — be the first out</h2>
+          <h2>The road's empty. Be the first out.</h2>
           <p>
             Nobody has posted a ride yet. If you're driving to Kaslik or Zahlé
             this week, put your spare seats here and earn points for it.

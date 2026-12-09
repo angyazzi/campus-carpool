@@ -176,7 +176,7 @@ board = rider.get("/board").get_data(as_text=True)
 # Look for the card's link, not the word "Jounieh" — that also appears in
 # the search box's placeholder text.
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
-check("empty board shows its empty state", "be the first out" in board)
+check("empty board shows its empty state", "Be the first out" in board)
 
 print("\n=== map pins ===")
 t = token(driver, "/post")
