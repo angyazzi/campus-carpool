@@ -3023,3 +3023,16 @@ legend {
     transform: none;
   }
 }
+
+/* The two campuses sit side by side as soon as there is room. */
+.campus-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .campus-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
