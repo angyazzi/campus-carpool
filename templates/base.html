@@ -22,8 +22,7 @@
       <div class="nav-wrap">
         <nav class="nav" aria-label="Main">
           <a class="brand" href="{{ url_for('landing') }}">
-            {{ logo(30) }}
-            <span class="brand-name">Carpool</span>
+            {{ logo(34) }}
           </a>
 
           <button class="burger" id="burger" type="button"
@@ -62,8 +61,7 @@
         <nav class="nav {% if request.endpoint == 'landing' %}nav-over{% endif %}"
              aria-label="Main">
           <a class="brand" href="{{ url_for('landing') }}">
-            {{ logo(30) }}
-            <span class="brand-name">Carpool</span>
+            {{ logo(34) }}
           </a>
           <div class="nav-menu nav-menu-public">
             {% if request.endpoint == 'landing' %}

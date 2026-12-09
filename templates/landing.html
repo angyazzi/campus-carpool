@@ -12,32 +12,33 @@
    so the order never falls out of step.
    =========================================================================== #}
 <section class="hero" id="top">
+  {# The threads field, drawn on canvas and pushed around by the cursor. #}
+  <canvas class="hero-threads" id="threads" aria-hidden="true"></canvas>
   <div class="hero-sky" aria-hidden="true"></div>
 
   <div class="shell hero-inner">
-    <span class="eyebrow r" data-step="1">Holy Spirit University of Kaslik</span>
-
     <h1 class="hero-title">
-      <span class="line"><span class="r" data-step="2">At USEK,</span></span>
-      <span class="line"><span class="r" data-step="3">no one drives</span></span>
-      <span class="line"><span class="r gold" data-step="4">alone.</span></span>
+      <span class="line"><span class="r" data-step="1">Four seats.</span></span>
+      <span class="line"><span class="r" data-step="2">One driver.</span></span>
+      <span class="line"><span class="r gold" data-step="3">Let's fix the maths.</span></span>
     </h1>
 
-    <p class="hero-lede r" data-step="5">
-      Hundreds of students make the same journey every morning — most of them
-      with empty seats beside them. Find one, or offer one.
+    <p class="hero-lede r" data-step="4">
+      The same cars climb the same road to Kaslik every morning, three
+      quarters empty. This board puts those seats where someone can find
+      them — and leaves the choosing where it belongs, with the driver.
     </p>
 
     {# The search bar lands last, once the sentence has finished. #}
-    <form class="hero-search r" data-step="6" method="get" action="{{ url_for('board') }}">
+    <form class="hero-search r" data-step="5" method="get" action="{{ url_for('board') }}">
       <span class="hero-search-icon" aria-hidden="true">⌕</span>
-      <input type="search" name="q" placeholder="Where are you coming from? Jounieh, Zouk, Chtaura…"
+      <input type="search" name="q" placeholder="Where does your morning start?"
              aria-label="Search rides by place" />
       <button class="btn btn-gold-solid" type="submit">Find a ride</button>
     </form>
 
-    <div class="hero-quick r" data-step="7">
-      <span class="muted-light small">Heading to</span>
+    <div class="hero-quick r" data-step="6">
+      <span class="muted-light small">Climbing to</span>
       {% for campus in campuses %}
         <a class="quick-chip" href="{{ url_for('board', q=campus.short) }}">
           {{ campus.name }}
@@ -55,10 +56,6 @@
       {% include "_car.html" %}
     </div>
   </div>
-
-  <a class="scroll-cue r" data-step="8" href="#how">
-    Scroll<span aria-hidden="true">↓</span>
-  </a>
 </section>
 
 
@@ -109,8 +106,8 @@
         </div>
         <h3>Someone posts a ride</h3>
         <p>
-          A student driving to Kaslik or Zahlé drops two pins on the map, says
-          when they're leaving, and how many seats are spare.
+          A student already making the drive drops two pins, names the hour,
+          and says how many seats are going spare.
         </p>
       </article>
 
@@ -123,8 +120,8 @@
         </div>
         <h3>You ask for a seat</h3>
         <p>
-          Send a short message — where you can meet, what time suits. Your
-          request waits. It does not reserve anything.
+          Say where you can meet them. Your request waits its turn — it holds
+          nothing, books nothing, and promises nothing.
         </p>
       </article>
 
@@ -140,8 +137,8 @@
         </div>
         <h3>The driver decides</h3>
         <p>
-          They read your profile — name, major, year, bio — then accept or
-          decline. Only then do the two of you swap numbers.
+          Your name, major, year and rating, in front of them. They accept or
+          they don't. Numbers change hands only after they do.
         </p>
       </article>
     </div>
@@ -158,9 +155,9 @@
       <span class="label r">Live on the map</span>
       <h2 class="r">Watch the car coming before you ask.</h2>
       <p class="r">
-        A driver can switch on live location for a single ride. While it's on,
-        you can see where they are on the road and decide whether their route
-        really passes your corner.
+        A driver can go live for a single ride. You see the car on the road
+        and work out for yourself whether that route really comes past your
+        corner — before you ask anyone for anything.
       </p>
       <ul class="ticks r">
         <li>Two pins on a map instead of a guessed address</li>
@@ -229,11 +226,10 @@
       <span class="label r">Points &amp; recognition</span>
       <h2 class="r">Driving other people should count for something.</h2>
       <p class="r">
-        Every completed ride earns {{ per_ride }} points, and every student
-        carried earns {{ per_passenger }} more. The totals are worked out from
-        the rides themselves, so nobody can inflate them — and at the end of
-        the year the university has a clean list of who actually did the
-        driving.
+        {{ per_ride }} points for finishing a ride, {{ per_passenger }} for
+        every student in the car. Totals are counted from the rides
+        themselves, so there is nothing to game — and at the end of the year
+        the university knows exactly who did the driving.
       </p>
       <a class="btn btn-primary r" href="{{ url_for('drivers') if current_user.is_authenticated else url_for('signup') }}">See the standings</a>
     </div>
@@ -283,8 +279,8 @@
 <section class="cta-band">
   <div class="shell">
     <span class="label r">Free for USEK students</span>
-    <h2 class="r">There's a seat going your way tomorrow morning.</h2>
-    <p class="r">Make an account, fill in your profile, and ask for it.</p>
+    <h2 class="r">Someone is leaving at seven, going your way.</h2>
+    <p class="r">Make an account, write a profile worth accepting, and ask.</p>
     <div class="row r">
       {% if current_user.is_authenticated and current_user.profile_complete %}
         <a class="btn btn-light" href="{{ url_for('board') }}">Go to the board</a>
@@ -300,11 +296,15 @@
 <footer class="footer">
   <div class="shell">
     <span class="footer-brand">
-      {{ logo(28) }}
-      Carpool · Kaslik &amp; Zahlé
+      {{ logo(30) }}
+      <span>Carpool · Kaslik &amp; Zahlé</span>
     </span>
     <span>A student project — not an official USEK service.</span>
   </div>
 </footer>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/threads.js') }}"></script>
 {% endblock %}
