@@ -37,9 +37,19 @@ def check(label, condition, detail=""):
 
 
 def token(client, url="/login"):
-    html = client.get(url).get_data(as_text=True)
-    m = re.search(r'name="csrf_token" value="([^"]+)"', html)
-    return m.group(1) if m else ""
+    """The CSRF token for this client's session.
+
+    It belongs to the session rather than to any one page, so if the page
+    asked for has no form on it — a stranger gets 403, a rejected
+    passenger sees no buttons — fall back to one that does. Otherwise the
+    post would fail on a missing token and hide the 403 being tested.
+    """
+    for candidate in (url, "/profile", "/login"):
+        html = client.get(candidate).get_data(as_text=True)
+        m = re.search(r'name="csrf_token" value="([^"]+)"', html)
+        if m:
+            return m.group(1)
+    return ""
 
 
 def make_student(email, name, major, year, phone, car=""):
