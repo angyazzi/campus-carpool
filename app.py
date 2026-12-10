@@ -58,6 +58,13 @@ app = Flask(__name__)
 # real (see render.yaml) so that logins survive a restart.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-key-not-for-production")
 
+# Stay signed in for a month rather than until the browser closes. Without
+# this, Flask issues a session cookie that the browser throws away when it
+# quits, which is why a student who closed the tab came back logged out.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+app.config["REMEMBER_COOKIE_DURATION"] = timedelta(days=30)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
 # Render hands out a Postgres URL; with no URL we fall back to a local
 # SQLite file, so the project runs on a laptop with nothing installed.
 database_url = os.environ.get("DATABASE_URL", "sqlite:///carpool.db")
@@ -508,7 +515,8 @@ def signup():
         db.session.add(user)
         db.session.commit()
 
-        login_user(user)
+        login_user(user, remember=True)
+        session.permanent = True
         return redirect(url_for("profile_setup"))
 
     return page()
@@ -531,7 +539,8 @@ def login():
             # Deliberately vague: it must not reveal which emails exist.
             return page("Wrong email or password.", email)
 
-        login_user(user)
+        login_user(user, remember=True)
+        session.permanent = True
         if not user.profile_complete:
             return redirect(url_for("profile_setup"))
         return redirect(url_for("board"))

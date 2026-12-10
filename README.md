@@ -109,6 +109,19 @@ from Render and point the script at it:
 DATABASE_URL="postgresql://…" python seed.py
 ```
 
+### Forgotten a demonstration password
+
+The emailed reset link only works if the address is a real mailbox. Accounts
+made with an invented address are reset from the command line:
+
+```bash
+python reset_password.py                       # lists every account
+python reset_password.py a@net.usek.edu.lb newpassword
+```
+
+It needs access to the database, so it grants nothing a database
+administrator does not already have.
+
 ### Running the tests
 
 ```bash
@@ -513,6 +526,8 @@ static/
   js/maps.js        Leaflet: pin picking, the route, live tracking
 
 seed.py             Fills the board with believable data for a demonstration
+reset_password.py   Sets a password from the command line, for accounts whose
+                    address cannot receive mail
 requirements.txt    Python libraries
 render.yaml         Tells Render how to build, run and connect the database
 ```
