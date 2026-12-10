@@ -19,7 +19,7 @@ import os, re, sys, tempfile
 tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{tmp}/test.db"
 os.environ["SECRET_KEY"] = "test-key"
-os.environ["ALLOWED_EMAIL_DOMAIN"] = ""  # the suite uses @uni.edu addresses
+os.environ["ALLOWED_EMAIL_DOMAINS"] = ""  # the suite uses @uni.edu addresses
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app import app  # noqa: E402
@@ -422,18 +422,33 @@ r = anon.post("/forgot", data={"csrf_token": token(anon, "/forgot"),
 check("an unknown address gets the same answer", "On its way" in r.get_data(as_text=True))
 
 print("\n=== university addresses only ===")
-import importlib
-_app.ALLOWED_EMAIL_DOMAIN = "usek.edu.lb"
+_app.ALLOWED_EMAIL_DOMAINS = ["net.usek.edu.lb", "usek.edu.lb"]
+
 strict = app.test_client()
 t = token(strict, "/signup")
 r = strict.post("/signup", data={"csrf_token": t, "email": "someone@gmail.com",
                 "password": "secret123"}, follow_redirects=True)
-check("an outside address is turned away", "has to end in @usek.edu.lb" in r.get_data(as_text=True))
+check("an outside address is turned away",
+      "Use your USEK address" in r.get_data(as_text=True))
+
+# A lookalike domain must not slip through on a careless "ends with" test.
 t = token(strict, "/signup")
-r = strict.post("/signup", data={"csrf_token": t, "email": "student@usek.edu.lb",
+r = strict.post("/signup", data={"csrf_token": t, "email": "me@notusek.edu.lb",
                 "password": "secret123"}, follow_redirects=True)
-check("a university address is accepted", "Tell us who you are" in r.get_data(as_text=True))
-_app.ALLOWED_EMAIL_DOMAIN = ""
+check("a lookalike domain is turned away too",
+      "Use your USEK address" in r.get_data(as_text=True))
+
+t = token(strict, "/signup")
+r = strict.post("/signup", data={"csrf_token": t, "email": "angy.s.alazzi@net.usek.edu.lb",
+                "password": "secret123"}, follow_redirects=True)
+check("a student address is accepted", "Tell us who you are" in r.get_data(as_text=True))
+
+staff = app.test_client()
+t = token(staff, "/signup")
+r = staff.post("/signup", data={"csrf_token": t, "email": "teacher@usek.edu.lb",
+               "password": "secret123"}, follow_redirects=True)
+check("a staff address is accepted", "Tell us who you are" in r.get_data(as_text=True))
+_app.ALLOWED_EMAIL_DOMAINS = []
 
 print("\n=== past rides ===")
 t = token(driver, "/post")

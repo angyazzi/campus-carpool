@@ -75,11 +75,12 @@ Open **<http://127.0.0.1:8010>**.
 The first run creates `instance/carpool.db`, a SQLite file holding the four
 tables. Delete that file to start over.
 
-> **Sign-up is restricted to `@usek.edu.lb` addresses.** To use any address
-> while testing, start it with the rule switched off:
+> **Sign-up is restricted to USEK addresses** (`@net.usek.edu.lb` for
+> students, `@usek.edu.lb` for staff). To use any address while testing,
+> start it with the rule switched off:
 >
 > ```bash
-> ALLOWED_EMAIL_DOMAIN= python app.py
+> ALLOWED_EMAIL_DOMAINS= python app.py
 > ```
 
 > **To see the accept/reject flow you need two accounts.** Use a normal window
@@ -125,12 +126,13 @@ Every file can be opened and read as-is.
 Students sign up with an email and a password. **The password is never
 stored** — only a salted PBKDF2 hash of it (`models.py`, `User.set_password`).
 
-Sign-up is limited to the university's domain. This is a setting, not a
-hard-coded rule:
+Sign-up is limited to the university's domains. Students are issued
+`name@net.usek.edu.lb`; staff addresses drop the `net`. Both are accepted,
+and it is a setting rather than a hard-coded rule:
 
 ```bash
-ALLOWED_EMAIL_DOMAIN=usek.edu.lb   # the default
-ALLOWED_EMAIL_DOMAIN=              # empty: allow anybody
+ALLOWED_EMAIL_DOMAINS=net.usek.edu.lb,usek.edu.lb   # the default
+ALLOWED_EMAIL_DOMAINS=                              # empty: allow anybody
 ```
 
 Straight after signing up a student must fill in their profile. Every page is
@@ -539,7 +541,7 @@ so there is nothing to configure by hand. Optional settings:
 
 | Variable | Purpose |
 |---|---|
-| `ALLOWED_EMAIL_DOMAIN` | restrict sign-up (default `usek.edu.lb`) |
+| `ALLOWED_EMAIL_DOMAINS` | restrict sign-up (default `net.usek.edu.lb,usek.edu.lb`) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | send reset emails |
 
 ### Two things about the free plan
@@ -555,10 +557,12 @@ so there is nothing to configure by hand. Optional settings:
 
 Worth knowing, and worth saying out loud if someone asks.
 
-- **Email addresses are not verified.** Sign-up is limited to `@usek.edu.lb`,
-  but nothing is sent to the address and nothing is clicked, so anyone could
-  invent a name at that domain. Real verification means emailing a link, which
-  needs a mail service.
+- **Email addresses are not verified.** Sign-up is limited to the USEK
+  domains, but nothing is sent to the address and nothing is clicked, so a
+  person could invent a name at the right domain. Proving somebody really
+  holds the mailbox means emailing them a code, which needs a mail service.
+  Proving they are a current student means signing in through the
+  university's own system, which only USEK's IT department can enable.
 - **Password reset needs SMTP configured.** Without it the link is written to
   the server log rather than emailed. The token itself is real — signed,
   expiring, single-use — but delivery is the part that needs an account

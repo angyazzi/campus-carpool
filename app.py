@@ -71,14 +71,28 @@ elif database_url.startswith("postgresql://"):
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
-# Only university addresses may sign up. Set ALLOWED_EMAIL_DOMAIN to an empty
-# string to let anybody in — useful when demonstrating the site.
+# Only university addresses may sign up. Students are issued
+# name@net.usek.edu.lb; staff addresses drop the "net". Both are accepted.
+# Set ALLOWED_EMAIL_DOMAINS to an empty string to let anybody in, which is
+# useful when demonstrating the site.
 #
-# Note this guards sign-up only. It is not proof the address is real: nothing
-# is sent to it and nothing is clicked, so anyone could invent a name at the
-# right domain. Verifying for real means emailing a link, which needs a mail
-# service; see the README.
-ALLOWED_EMAIL_DOMAIN = os.environ.get("ALLOWED_EMAIL_DOMAIN", "usek.edu.lb").strip().lower()
+# This guards sign-up only, and it is not proof the address is real: nothing
+# is sent to it and nothing is clicked, so a person could invent a name at
+# the right domain. See the README for what real verification would take.
+ALLOWED_EMAIL_DOMAINS = [
+    d.strip().lower()
+    for d in os.environ.get(
+        "ALLOWED_EMAIL_DOMAINS", "net.usek.edu.lb,usek.edu.lb"
+    ).split(",")
+    if d.strip()
+]
+
+
+def allowed_email(address):
+    """Is this address at one of the university's domains?"""
+    if not ALLOWED_EMAIL_DOMAINS:
+        return True
+    return any(address.endswith("@" + d) for d in ALLOWED_EMAIL_DOMAINS)
 
 db.init_app(app)
 
@@ -448,7 +462,7 @@ def signup():
     def page(error=None, email=""):
         return render_template(
             "signup.html", error=error, email=email,
-            allowed_domain=ALLOWED_EMAIL_DOMAIN,
+            allowed_domains=ALLOWED_EMAIL_DOMAINS,
         )
 
     if request.method == "POST":
@@ -457,10 +471,9 @@ def signup():
 
         if not email or "@" not in email:
             return page("That email address doesn't look right.", email)
-        if ALLOWED_EMAIL_DOMAIN and not email.endswith("@" + ALLOWED_EMAIL_DOMAIN):
+        if not allowed_email(email):
             return page(
-                f"Use your university address — it has to end in "
-                f"@{ALLOWED_EMAIL_DOMAIN}.",
+                "Use your USEK address. Students end in @net.usek.edu.lb.",
                 email,
             )
         if len(password) < 6:

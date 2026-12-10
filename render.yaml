@@ -40,10 +40,12 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.7"
 
-      # Only university addresses may sign up. Clear this value in the Render
-      # dashboard to let any address in while demonstrating the site.
-      - key: ALLOWED_EMAIL_DOMAIN
-        value: usek.edu.lb
+      # Only USEK addresses may sign up. Students are issued
+      # name@net.usek.edu.lb; staff addresses drop the "net". Clear this
+      # value in the Render dashboard to let any address in while
+      # demonstrating the site.
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: net.usek.edu.lb,usek.edu.lb
 
       # Optional: set these to have password-reset links emailed. Without
       # them the link is written to the service log instead.
