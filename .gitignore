@@ -6,3 +6,6 @@ venv/
 .env
 instance/
 *.db
+
+# Submission archive, rebuilt on demand
+USEK-Carpool-Source.zip
