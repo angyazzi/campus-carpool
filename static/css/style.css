@@ -659,8 +659,9 @@ a {
   color: transparent;
 }
 
-/* The gold line keeps its metal, and shimmers through it. */
-.hero-title .gold {
+/* The gold line keeps its metal, and shimmers through it. Written at the
+   same depth as the rule above, or that one would win and bleach it. */
+.hero-title .line > span.gold {
   background-image: linear-gradient(
     100deg,
     var(--gold) 0%,
@@ -2306,9 +2307,9 @@ legend {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(760px, 120%);
-  transform: translate(-50%, -52%);
-  color: rgba(255, 255, 255, 0.09);
+  width: min(680px, 108%);
+  transform: translate(-50%, -46%);
+  color: rgba(255, 255, 255, 0.055);
   pointer-events: none;
 }
 
@@ -2332,7 +2333,7 @@ legend {
 
 /* The topmost leaf catches a little gold, as it does in the logo. */
 .footer.is-open .leaf:first-child {
-  color: rgba(216, 180, 95, 0.22);
+  color: rgba(216, 180, 95, 0.16);
 }
 
 @keyframes draw-leaf {
