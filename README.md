@@ -109,6 +109,19 @@ from Render and point the script at it:
 DATABASE_URL="postgresql://…" python seed.py
 ```
 
+### Looking at what is in the database
+
+```bash
+python show_db.py              # users, rides, requests and feedback
+python show_db.py users        # just one table
+```
+
+Read-only. Point it at the deployed database the same way as seed.py:
+
+```bash
+DATABASE_URL="postgresql://…" python show_db.py users
+```
+
 ### Forgotten a demonstration password
 
 The emailed reset link only works if the address is a real mailbox. Accounts
@@ -528,6 +541,7 @@ static/
 seed.py             Fills the board with believable data for a demonstration
 reset_password.py   Sets a password from the command line, for accounts whose
                     address cannot receive mail
+show_db.py          Prints the contents of the database, read-only
 requirements.txt    Python libraries
 render.yaml         Tells Render how to build, run and connect the database
 ```
