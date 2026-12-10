@@ -86,6 +86,29 @@ tables. Delete that file to start over.
 > **To see the accept/reject flow you need two accounts.** Use a normal window
 > and a private window side by side.
 
+### Filling the board with something to look at
+
+```bash
+python seed.py
+```
+
+Eight students, a week of rides to both campuses with their routes pinned,
+a mix of pending, accepted and rejected requests, and feedback on the rides
+that have already run. Everything is dated relative to today, so the board
+is never stale. Run it again and it changes nothing; `python seed.py --wipe`
+starts over.
+
+Every seeded account uses the password `carpool123`. Sign in as
+`maya.khoury@net.usek.edu.lb` to see a driver with requests waiting, or
+`rami.saad@net.usek.edu.lb` to see it from a passenger's side.
+
+To fill the deployed database instead, take the **External Database URL**
+from Render and point the script at it:
+
+```bash
+DATABASE_URL="postgresql://…" python seed.py
+```
+
 ### Running the tests
 
 ```bash
@@ -489,6 +512,7 @@ static/
   js/board.js       Polls /api/rides so the board stays current
   js/maps.js        Leaflet: pin picking, the route, live tracking
 
+seed.py             Fills the board with believable data for a demonstration
 requirements.txt    Python libraries
 render.yaml         Tells Render how to build, run and connect the database
 ```
