@@ -20,6 +20,7 @@ The file is laid out in the order the site is used:
 
 import os
 import secrets
+import unicodedata
 from datetime import datetime, time, timedelta, timezone
 from functools import wraps
 from zoneinfo import ZoneInfo
@@ -292,6 +293,13 @@ def day_filter(dt):
     return local.strftime("%a %-d %b")
 
 
+@app.template_filter("fold")
+def fold_filter(text):
+    """Exposed to templates so the campus chips compare the same way the
+    search does."""
+    return fold(text)
+
+
 @app.template_filter("whatsapp")
 def whatsapp_filter(phone):
     """A phone number -> a wa.me link."""
@@ -414,6 +422,20 @@ CAMPUSES = [
 ]
 
 
+def fold(text):
+    """Lower-case and strip accents, for comparing place names.
+
+    Students type "Zahle" as often as "Zahlé", and the campus chips used to
+    search for the accented spelling while the counter matched the plain
+    one. Folding both sides makes the two agree.
+    """
+    return "".join(
+        c
+        for c in unicodedata.normalize("NFKD", (text or "").lower())
+        if not unicodedata.combining(c)
+    )
+
+
 def campus_counts(rides):
     """How many upcoming rides touch each campus.
 
@@ -425,7 +447,7 @@ def campus_counts(rides):
         hits = sum(
             1
             for ride in rides
-            if campus["match"] in f"{ride.from_place} {ride.to_place}".lower()
+            if campus["match"] in fold(f"{ride.from_place} {ride.to_place}")
         )
         counts.append({**campus, "count": hits})
     return counts
@@ -748,11 +770,9 @@ def board():
     when = request.args.get("when", "").strip()  # morning / evening
 
     if search:
-        needle = search.lower()
+        needle = fold(search)
         rides = [
-            r
-            for r in rides
-            if needle in r.from_place.lower() or needle in r.to_place.lower()
+            r for r in rides if needle in fold(f"{r.from_place} {r.to_place}")
         ]
 
     if on_date:

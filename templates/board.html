@@ -65,7 +65,7 @@
     <a class="chip {% if not search %}is-on{% endif %}"
        href="{{ url_for('board', date=on_date or None, when=when or None) }}">All rides</a>
     {% for campus in campuses %}
-      <a class="chip {% if search|lower == campus.short|lower %}is-on{% endif %}"
+      <a class="chip {% if search and campus.match in search|fold %}is-on{% endif %}"
          href="{{ url_for('board', q=campus.short, date=on_date or None, when=when or None) }}">
         {{ campus.name }} · {{ campus.count }}
       </a>

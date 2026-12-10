@@ -178,6 +178,20 @@ board = rider.get("/board").get_data(as_text=True)
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
 check("empty board shows its empty state", "Be the first out" in board)
 
+print("\n=== accents do not hide rides ===")
+t = token(driver, "/post")
+driver.post("/post", data={
+    "csrf_token": t, "from_place": "Chtaura", "to_place": "USEK Zahle",
+    "date": "2027-11-02", "time": "07:30", "seats": "2", "note": "",
+}, follow_redirects=True)
+# Typed without the accent, searched with it, and the other way round.
+check("an accented search finds an unaccented ride",
+      "Chtaura" in driver.get("/board?q=Zahl%C3%A9").get_data(as_text=True))
+check("an unaccented search finds it too",
+      "Chtaura" in driver.get("/board?q=Zahle").get_data(as_text=True))
+check("the campus chip and the search agree",
+      "USEK Zahlé · 1" in driver.get("/board").get_data(as_text=True))
+
 print("\n=== the board ===")
 # Its own two rides, because earlier tests cancel the ones above.
 for hhmm in ("07:15", "17:45"):
@@ -371,6 +385,10 @@ check("cutting seats below the people on board is refused",
       "go below 2 seats" in r.get_data(as_text=True))
 
 print("\n=== passwords ===")
+check("the login page offers a password reset",
+      "/forgot" in driver.get("/login", follow_redirects=True).get_data(as_text=True)
+      or "/forgot" in app.test_client().get("/login").get_data(as_text=True))
+
 t = token(driver, "/profile/password")
 r = driver.post("/profile/password", data={"csrf_token": t, "current": "wrong",
                 "password": "brandnew1"}, follow_redirects=True)
