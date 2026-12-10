@@ -32,8 +32,8 @@
     { length: 0.0059, height: 9, phase: 4.3 },
   ];
 
-  const REACH = 230;     // how far the cursor is felt
-  const SWELL = 15;      // how far it lifts a line at the very centre
+  const REACH = 275;     // how far the cursor is felt
+  const SWELL = 26;      // how far it lifts a line at the very centre
 
   let width = 0;
   let height = 0;

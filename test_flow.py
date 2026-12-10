@@ -178,6 +178,32 @@ board = rider.get("/board").get_data(as_text=True)
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
 check("empty board shows its empty state", "Be the first out" in board)
 
+print("\n=== phone numbers ===")
+import app as _appmod
+for written in ("03 123 456", "70-123-456", "+961 71 123 456", "0096176123456"):
+    check(f"accepts {written!r}", _appmod.clean_phone(written) is not None)
+check("every spelling is stored the same way",
+      _appmod.clean_phone("03 123 456") == _appmod.clean_phone("+961 3 123 456")
+      == "+9613123456")
+for bad in ("01 234 567", "+1 555 123 4567", "7112345", "hello", ""):
+    check(f"rejects {bad!r}", _appmod.clean_phone(bad) is None)
+
+pc = app.test_client()
+t = token(pc, "/signup")
+pc.post("/signup", data={"csrf_token": t, "email": "phone@uni.edu",
+        "password": "secret123"}, follow_redirects=True)
+t = token(pc, "/profile/setup")
+r = pc.post("/profile/setup", data={"csrf_token": t, "full_name": "P Test",
+    "major": "CS", "year": "1", "phone": "0123", "bio": "", "car_model": "",
+    "car_color": ""}, follow_redirects=True)
+check("the form refuses a number that is not Lebanese",
+      "Lebanese mobile number" in r.get_data(as_text=True))
+t = token(pc, "/profile/setup")
+r = pc.post("/profile/setup", data={"csrf_token": t, "full_name": "P Test",
+    "major": "CS", "year": "1", "phone": "03 123 456", "bio": "",
+    "car_model": "", "car_color": ""}, follow_redirects=True)
+check("and accepts a real one", "The board" in r.get_data(as_text=True))
+
 print("\n=== accents do not hide rides ===")
 t = token(driver, "/post")
 driver.post("/post", data={

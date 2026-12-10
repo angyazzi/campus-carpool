@@ -712,6 +712,41 @@ def profile_setup():
     return render_template("profile_setup.html", error=None, user=current_user)
 
 
+# Lebanese mobile prefixes, after the 961 country code. Landlines are not
+# accepted: the number is only ever used to reach somebody about a lift.
+LEBANESE_MOBILE_PREFIXES = ("3", "70", "71", "76", "78", "79", "81")
+
+
+def clean_phone(raw):
+    """Check a Lebanese mobile number and store it in one shape.
+
+    Students write their number every which way: 03 123 456, 70-123-456,
+    +961 71 123 456, 0096176123456. All of those are the same person, and
+    the WhatsApp link only works if the digits are right, so every version
+    is reduced to +961XXXXXXXX here.
+
+    Returns the tidied number, or None if it is not a Lebanese mobile.
+    """
+    digits = "".join(c for c in (raw or "") if c.isdigit())
+
+    # Strip whichever way the country code was written.
+    if digits.startswith("00961"):
+        digits = digits[5:]
+    elif digits.startswith("961"):
+        digits = digits[3:]
+    elif digits.startswith("0"):
+        digits = digits[1:]          # the local trunk zero, as in 03 or 070
+
+    for prefix in LEBANESE_MOBILE_PREFIXES:
+        if digits.startswith(prefix):
+            rest = digits[len(prefix):]
+            # 03 numbers carry six more digits; the 7x and 81 ranges carry six too.
+            if len(rest) == 6 and rest.isdigit():
+                return f"+961{prefix}{rest}"
+            return None
+    return None
+
+
 def save_profile_from_form(user):
     """Shared by the setup form and the edit form. Returns an error, or None."""
     full_name = request.form.get("full_name", "").strip()
@@ -725,13 +760,17 @@ def save_profile_from_form(user):
         return "Enter your major."
     if year not in {"1", "2", "3", "4", "5"}:
         return "Pick your year."
-    if len(phone) < 6:
-        return "Enter a phone number the driver can reach you on."
+    tidy = clean_phone(phone)
+    if tidy is None:
+        return (
+            "Enter a Lebanese mobile number, for example 03 123 456 or "
+            "+961 71 123 456."
+        )
 
     user.full_name = full_name[:60]
     user.major = major[:50]
     user.year = year
-    user.phone = phone[:25]
+    user.phone = tidy
     user.bio = request.form.get("bio", "").strip()[:200]
     user.car_model = request.form.get("car_model", "").strip()[:40]
     user.car_color = request.form.get("car_color", "").strip()[:20]
