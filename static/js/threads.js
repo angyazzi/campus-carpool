@@ -27,13 +27,13 @@
   // Three wavelengths added together, so the ridges never repeat on an
   // obvious beat. The phases are fixed: this is a shape, not an animation.
   const WAVES = [
-    { length: 0.0013, height: 96, phase: 0 },
-    { length: 0.0027, height: 44, phase: 2.1 },
-    { length: 0.0059, height: 17, phase: 4.3 },
+    { length: 0.0013, height: 62, phase: 0 },
+    { length: 0.0027, height: 26, phase: 2.1 },
+    { length: 0.0059, height: 9, phase: 4.3 },
   ];
 
-  const REACH = 320;     // how far the cursor is felt
-  const SWELL = 34;      // how far it lifts a line at the very centre
+  const REACH = 230;     // how far the cursor is felt
+  const SWELL = 15;      // how far it lifts a line at the very centre
 
   let width = 0;
   let height = 0;
@@ -60,7 +60,7 @@
     ctx.clearRect(0, 0, width, height);
 
     // The ripple only advances while the cursor is over the hero.
-    ripple += 0.09 * Math.max(eased.on, 0);
+    ripple += 0.035 * Math.max(eased.on, 0);
 
     // Ease the cursor's influence toward where it actually is.
     eased.x += (pointer.x - eased.x) * 0.1;
@@ -101,7 +101,7 @@
           if (dist < REACH) {
             const fall = 1 - dist / REACH;
             y +=
-              Math.sin(dist * 0.035 - ripple) * fall * fall * SWELL * eased.on;
+              Math.sin(dist * 0.022 - ripple) * fall * fall * SWELL * eased.on;
           }
         }
 

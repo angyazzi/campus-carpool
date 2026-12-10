@@ -880,8 +880,10 @@ body.parked .car {
 .wheel {
   transform-box: fill-box;
   transform-origin: center;
-  /* Anticlockwise, which is what a wheel does on a car travelling left. */
-  animation: roll 0.45s linear infinite;
+  /* Anticlockwise, which is what a wheel does on a car travelling left,
+     at the period where the rim and the road move at the same speed. Any
+     faster and it reads as a wheelspin rather than a drive. */
+  animation: roll 0.91s linear infinite;
 }
 
 @keyframes roll {
