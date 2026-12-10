@@ -642,17 +642,47 @@ a {
   display: block;
 }
 
-.hero-title .gold {
-  background: linear-gradient(
-    96deg,
-    var(--gold) 0%,
-    var(--gold-light) 38%,
-    var(--gold-bright) 62%,
-    var(--gold) 100%
+.hero-title .line > span {
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.82) 34%,
+    #ffffff 46%,
+    #ffffff 54%,
+    rgba(255, 255, 255, 0.82) 66%,
+    rgba(255, 255, 255, 0.82) 100%
   );
+  background-size: 280% 100%;
+  background-position: 180% 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* The gold line keeps its metal, and shimmers through it. */
+.hero-title .gold {
+  background-image: linear-gradient(
+    100deg,
+    var(--gold) 0%,
+    var(--gold) 32%,
+    var(--gold-light) 44%,
+    #fff3d4 50%,
+    var(--gold-light) 56%,
+    var(--gold) 68%,
+    var(--gold) 100%
+  );
+}
+
+/* Released by app.js once the car has arrived, one line after another. */
+.hero-title .line > span.shine {
+  animation: shimmer 1.5s cubic-bezier(0.4, 0, 0.3, 1) forwards;
+  animation-delay: calc(var(--l, 0) * 260ms);
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -80% 0;
+  }
 }
 
 .hero-lede {
@@ -667,27 +697,42 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(660px, 100%);
-  margin-top: 30px;
-  padding: 8px 8px 8px 18px;
+  width: min(760px, 100%);
+  margin-top: 28px;
+  padding: 5px 6px 5px 18px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 24px 60px -24px rgba(6, 26, 63, 0.9);
+  /* Glass rather than a white slab: the hero shows through, and a hairline
+     holds its shape. */
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.hero-search:focus-within {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(216, 180, 95, 0.75);
 }
 
 .hero-search-icon {
-  font-size: 1.3rem;
-  color: var(--muted);
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.6);
   transform: rotate(-8deg);
 }
 
 .hero-search input {
   flex: 1;
   min-width: 0;
-  padding: 10px 0;
+  padding: 9px 0;
   border: 0;
   background: none;
-  font-size: 1rem;
+  color: var(--white);
+  font-size: 0.9375rem;
+}
+
+.hero-search input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .hero-search input:focus {
@@ -697,6 +742,7 @@ a {
 
 .hero-search .btn {
   flex: none;
+  padding: 10px 20px;
 }
 
 .hero-quick {
@@ -2247,22 +2293,101 @@ legend {
 /* -- 12. Footer ----------------------------------------------------------- */
 
 .footer {
-  padding: 40px 0;
+  position: relative;
+  padding: 80px 0 48px;
   background: var(--royal-ink);
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 0.875rem;
+  overflow: hidden;
 }
 
-.footer .shell {
+/* The book from the mark, drawing itself behind the footer. */
+.footer-book {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(760px, 120%);
+  transform: translate(-50%, -52%);
+  color: rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+.footer-book svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Each leaf is drawn by shortening its dash offset to nothing. The length
+   is generous so it covers any of the four paths. */
+.footer-book .leaf {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+}
+
+.footer.is-open .leaf {
+  animation: draw-leaf 0.85s cubic-bezier(0.25, 0.7, 0.3, 1) forwards;
+  animation-delay: calc(var(--n) * 0.28s);
+}
+
+/* The topmost leaf catches a little gold, as it does in the logo. */
+.footer.is-open .leaf:first-child {
+  color: rgba(216, 180, 95, 0.22);
+}
+
+@keyframes draw-leaf {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.footer-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+  text-align: center;
+  justify-items: center;
+}
+
+@media (min-width: 820px) {
+  .footer-inner {
+    grid-template-columns: auto 1fr auto;
+    text-align: left;
+    justify-items: start;
+  }
+
+  .footer-note {
+    text-align: right;
+  }
+}
+
+.footer-brand {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.footer-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: center;
+  gap: 6px 20px;
 }
 
-.footer a {
-  color: rgba(255, 255, 255, 0.78);
+.footer-links a {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.footer-links a:hover {
+  color: var(--white);
+}
+
+.footer-note {
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1.7;
 }
 
 /* -- 13. Toasts ----------------------------------------------------------- */

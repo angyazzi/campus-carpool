@@ -27,6 +27,9 @@ function runHeroSequence() {
   if (reduced) {
     document.body.classList.add("parked");
     steps.forEach((el) => el.classList.add("in"));
+    hero.querySelectorAll(".hero-title .line > span").forEach((l) =>
+      l.style.setProperty("background-position", "-80% 0")
+    );
     return true;
   }
 
@@ -40,10 +43,21 @@ function runHeroSequence() {
 
   // The car slides into place and then keeps driving: wheels turning, road
   // running underneath it. Only its position on screen settles.
+  const lines = [...hero.querySelectorAll(".hero-title .line > span")];
+
   window.setTimeout(() => {
     steps.forEach((el, i) => {
       window.setTimeout(() => el.classList.add("in"), i * GAP_MS);
     });
+
+    // Once the sentence is up, a band of light runs along it, one line
+    // after the next, so it reads first word to last.
+    window.setTimeout(() => {
+      lines.forEach((line, i) => {
+        line.style.setProperty("--l", i);
+        line.classList.add("shine");
+      });
+    }, steps.length * GAP_MS + 240);
   }, DRIVE_MS - 500); // the text starts as the car arrives, not after
 
   return true;
@@ -211,7 +225,35 @@ function wireCounters() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Toasts fade out
+// 7. The footer book draws itself
+//
+// Four strokes, in the order the logo builds them: the left page, then the
+// three leaves stacked to its right. Started when the footer comes into
+// view so it is never missed, and never replayed.
+// ---------------------------------------------------------------------------
+
+function wireFooterBook() {
+  const footer = document.querySelector(".footer");
+  if (!footer) return;
+
+  if (reduced || !("IntersectionObserver" in window)) {
+    footer.classList.add("is-open");
+    return;
+  }
+
+  const watcher = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      footer.classList.add("is-open");
+      watcher.disconnect();
+    },
+    { threshold: 0.25 }
+  );
+  watcher.observe(footer);
+}
+
+// ---------------------------------------------------------------------------
+// 8. Toasts fade out
 // ---------------------------------------------------------------------------
 
 function wireToasts() {
@@ -230,4 +272,5 @@ wireNavTone();
 revealOnScroll();
 wireBurger();
 wireCounters();
+wireFooterBook();
 wireToasts();

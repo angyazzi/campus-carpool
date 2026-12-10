@@ -1,0 +1,49 @@
+{# The footer, with the book from the university's mark drawing itself.
+
+   Four strokes, in the order the logo builds them: the left page first,
+   then the three stacked leaves on the right. Each one is a path whose
+   dash pattern is as long as the path itself, so animating the offset
+   draws it on. app.js starts it when the footer scrolls into view. #}
+
+{% from "_logo.html" import logo %}
+
+<footer class="footer">
+  <div class="footer-book" aria-hidden="true">
+    <svg viewBox="0 0 320 120" fill="none" preserveAspectRatio="xMidYMid meet">
+      <path class="leaf" style="--n: 0"
+            d="M14 88C54 36 104 18 152 54" stroke="currentColor"
+            stroke-width="9" stroke-linecap="round"/>
+      <path class="leaf" style="--n: 1"
+            d="M166 52C206 14 258 10 306 36" stroke="currentColor"
+            stroke-width="8" stroke-linecap="round"/>
+      <path class="leaf" style="--n: 2"
+            d="M166 70C204 36 254 32 302 56" stroke="currentColor"
+            stroke-width="7" stroke-linecap="round"/>
+      <path class="leaf" style="--n: 3"
+            d="M166 88C202 58 250 54 298 76" stroke="currentColor"
+            stroke-width="6" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="shell footer-inner">
+    <a class="footer-brand" href="{{ url_for('landing') }}">{{ logo(52) }}</a>
+
+    <nav class="footer-links" aria-label="Footer">
+      {% if current_user.is_authenticated and current_user.profile_complete %}
+        <a href="{{ url_for('board') }}">Board</a>
+        <a href="{{ url_for('post_ride') }}">Post a ride</a>
+        <a href="{{ url_for('my_rides') }}">My rides</a>
+        <a href="{{ url_for('my_profile') }}">Profile</a>
+      {% else %}
+        <a href="{{ url_for('landing') }}#how">How it works</a>
+        <a href="{{ url_for('login') }}">Log in</a>
+        <a href="{{ url_for('signup') }}">Create an account</a>
+      {% endif %}
+    </nav>
+
+    <p class="footer-note">
+      Carpool · Kaslik and Zahlé<br />
+      A student project. Not an official USEK service.
+    </p>
+  </div>
+</footer>

@@ -32,8 +32,8 @@
     { length: 0.0059, height: 17, phase: 4.3 },
   ];
 
-  const PUSH_RADIUS = 300; // how far the cursor is felt
-  const PUSH_STRENGTH = 105; // how far it shoves a line at the centre
+  const REACH = 320;     // how far the cursor is felt
+  const SWELL = 34;      // how far it lifts a line at the very centre
 
   let width = 0;
   let height = 0;
@@ -54,8 +54,13 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  let ripple = 0;
+
   function draw() {
     ctx.clearRect(0, 0, width, height);
+
+    // The ripple only advances while the cursor is over the hero.
+    ripple += 0.09 * Math.max(eased.on, 0);
 
     // Ease the cursor's influence toward where it actually is.
     eased.x += (pointer.x - eased.x) * 0.1;
@@ -88,13 +93,15 @@
         }
 
         // The cursor pushes lines away from itself, falling off smoothly.
+        // A ripple spreading out from the cursor. Every line near it moves
+        // the same way at the same distance, so the field undulates rather
+        // than splitting open around the pointer.
         if (eased.on > 0.01) {
-          const dx = x - eased.x;
-          const dy = baseY - eased.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < PUSH_RADIUS) {
-            const fall = 1 - dist / PUSH_RADIUS;
-            y += Math.sign(dy || 1) * fall * fall * PUSH_STRENGTH * eased.on;
+          const dist = Math.hypot(x - eased.x, baseY - eased.y);
+          if (dist < REACH) {
+            const fall = 1 - dist / REACH;
+            y +=
+              Math.sin(dist * 0.035 - ripple) * fall * fall * SWELL * eased.on;
           }
         }
 
@@ -130,7 +137,7 @@
 
   function loop() {
     draw();
-    if (settled()) {
+    if (settled() && pointer.on < 0.01) {
       running = false; // nothing left to move; stop until the cursor returns
       return;
     }

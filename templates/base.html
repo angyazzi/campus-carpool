@@ -90,6 +90,8 @@
 
     {% block body %}{% endblock %}
 
+    {% block footer %}{% include "_footer.html" %}{% endblock %}
+
     {# Confirmation messages: "Request sent!", "Passenger accepted" #}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
