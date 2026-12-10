@@ -1,91 +1,93 @@
 {# The car that drives in on the landing page.
 
-   A low three-door in side view, facing the way it travels. Flat shapes with
-   two soft gradients, so it reads instantly at any size and weighs nothing.
+   Drawn facing right, which is the way it travels, so nothing has to be
+   mirrored. An earlier version was drawn facing left and flipped in CSS,
+   which made the silhouette ambiguous and reversed the wheels twice over.
+
+   The shape is what says which end is which: a long low bonnet and a raked
+   windscreen at the front, a short boot behind the rear wheel, the headlight
+   and its wash on the right, one small red lamp on the left.
 
    The wheels turn and the shell rocks while it is moving; app.js stops both
    the moment it parks. #}
 
-<svg class="car" viewBox="0 0 260 110" fill="none" aria-hidden="true">
+<svg class="car" viewBox="0 0 270 112" fill="none" aria-hidden="true">
   <defs>
-    <linearGradient id="shell" x1="130" y1="18" x2="130" y2="84"
+    <linearGradient id="shell" x1="135" y1="18" x2="135" y2="86"
                     gradientUnits="userSpaceOnUse">
       <stop stop-color="#4a7fd6"/>
       <stop offset=".45" stop-color="#1f55a8"/>
       <stop offset="1" stop-color="#0d2f68"/>
     </linearGradient>
 
-    <linearGradient id="glass" x1="80" y1="24" x2="110" y2="56"
+    <linearGradient id="glass" x1="100" y1="24" x2="160" y2="52"
                     gradientUnits="userSpaceOnUse">
       <stop stop-color="#eaf2ff"/>
       <stop offset="1" stop-color="#9fb9df"/>
     </linearGradient>
 
-    <linearGradient id="beam" x1="24" y1="62" x2="-74" y2="62"
+    <linearGradient id="beam" x1="244" y1="62" x2="352" y2="62"
                     gradientUnits="userSpaceOnUse">
       <stop stop-color="#ffe6ab" stop-opacity=".5"/>
       <stop offset="1" stop-color="#ffe6ab" stop-opacity="0"/>
     </linearGradient>
   </defs>
 
-  <!-- the headlight wash on the road ahead -->
-  <path class="car-beam" d="M26 62 L-74 36 L-74 92 Z" fill="url(#beam)"/>
+  <!-- the headlight wash, thrown forward onto the road ahead -->
+  <path class="car-beam" d="M244 62 L352 36 L352 92 Z" fill="url(#beam)"/>
 
   <g class="car-body">
     <!-- contact shadow -->
-    <ellipse cx="132" cy="96" rx="104" ry="7" fill="#02080f" opacity=".42"/>
+    <ellipse cx="136" cy="98" rx="106" ry="7" fill="#02080f" opacity=".42"/>
 
-    <!-- body: long bonnet, fast roofline, short rear deck -->
-    <path d="M24 78c-8 0-13-5-13-11v-9c0-7 5-12 12-13l25-4 24-18c7-5 15-8 24-8h40
-             c9 0 17 3 23 9l16 16 36 6c9 2 15 8 15 16v5c0 6-5 11-12 11H24Z"
+    <!-- body, read left to right: short boot, fast roofline, long bonnet -->
+    <path d="M20 80c-8 0-13-5-13-11v-5c0-8 6-14 15-16l36-6 16-16c6-6 14-9 23-9h40
+             c9 0 17 3 24 8l24 18 25 4c7 1 12 6 12 13v9c0 6-5 11-13 11H20Z"
           fill="url(#shell)"/>
 
     <!-- the lit edge along the top, which is what makes it read as metal -->
-    <path d="M72 23c7-5 15-8 24-8h40c9 0 17 3 23 9l16 16"
+    <path d="M58 42l16-16c6-6 14-9 23-9h40c9 0 17 3 24 8"
           stroke="#8fb6ef" stroke-width="2" stroke-linecap="round" opacity=".55"/>
 
-    <!-- glass: windscreen and door window, split by the B pillar -->
-    <path d="M97 21h18v24H73l20-21a7 7 0 0 1 4-3Z" fill="url(#glass)" opacity=".95"/>
-    <path d="M123 21h14c6 0 12 2 16 7l15 17h-45V21Z" fill="url(#glass)" opacity=".8"/>
+    <!-- glass: backlight behind, windscreen ahead, split by the B pillar -->
+    <path d="M118 23h-14c-6 0-12 2-16 7l-15 17h45V23Z" fill="url(#glass)" opacity=".8"/>
+    <path d="M124 23h18a7 7 0 0 1 4 3l20 21h-42V23Z" fill="url(#glass)" opacity=".95"/>
 
     <!-- wheel arches, cut as darker crescents -->
-    <path d="M52 78a24 24 0 0 1 48 0Z" fill="#071a38" opacity=".55"/>
-    <path d="M168 78a24 24 0 0 1 48 0Z" fill="#071a38" opacity=".55"/>
+    <path d="M54 80a24 24 0 0 1 48 0Z" fill="#071a38" opacity=".55"/>
+    <path d="M170 80a24 24 0 0 1 48 0Z" fill="#071a38" opacity=".55"/>
 
     <!-- the one flash of gold: a crease down the flank -->
-    <path d="M36 66h186" stroke="#d8b45f" stroke-width="2.4" stroke-linecap="round"
+    <path d="M32 68h186" stroke="#d8b45f" stroke-width="2.4" stroke-linecap="round"
           opacity=".9"/>
 
     <!-- door line and handle -->
-    <path d="M118 47v19" stroke="#071a38" stroke-width="1.6" opacity=".5"/>
-    <rect x="128" y="54" width="13" height="3.4" rx="1.7" fill="#cfe0f7" opacity=".75"/>
+    <path d="M136 49v19" stroke="#071a38" stroke-width="1.6" opacity=".5"/>
+    <rect x="109" y="56" width="13" height="3.4" rx="1.7" fill="#cfe0f7" opacity=".75"/>
 
-    <!-- lamps -->
-    <path d="M12 57h13a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4H12Z" fill="#ffe6ab"/>
-    <path d="M247 57h-11v11h11a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4Z" fill="#e2574c"/>
+    <!-- lamps: headlight cluster at the front, one red at the back -->
+    <path d="M242 59h-13v11h13a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4Z" fill="#ffe6ab"/>
+    <path d="M13 59h11v11H13a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4Z" fill="#e2574c"/>
   </g>
 
-  <!-- wheels: dark tyre, pale rim, one spoke so the spin is visible -->
-  <g class="wheel wheel-front">
-    <circle cx="76" cy="80" r="18" fill="#0c1420"/>
-    <circle cx="76" cy="80" r="17" fill="none" stroke="#223149" stroke-width="2"/>
-      <rect x="74.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(0 76 80)"/>
-      <rect x="74.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(72 76 80)"/>
-      <rect x="74.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(144 76 80)"/>
-    <circle cx="76" cy="80" r="8" fill="#b9c8de"/>
-    <!-- one gold stud, so the eye has something to follow and the
-         direction of spin is never ambiguous -->
-    <circle cx="76" cy="68" r="2.6" fill="#d8b45f"/>
-  </g>
+  <!-- wheels: dark tyre, pale rim, three spokes plus one gold stud so the
+       direction of spin is never ambiguous -->
   <g class="wheel wheel-rear">
-    <circle cx="192" cy="80" r="18" fill="#0c1420"/>
-    <circle cx="192" cy="80" r="17" fill="none" stroke="#223149" stroke-width="2"/>
-      <rect x="190.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(0 192 80)"/>
-      <rect x="190.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(72 192 80)"/>
-      <rect x="190.6" y="65" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(144 192 80)"/>
-    <circle cx="192" cy="80" r="8" fill="#b9c8de"/>
-    <!-- one gold stud, so the eye has something to follow and the
-         direction of spin is never ambiguous -->
-    <circle cx="192" cy="68" r="2.6" fill="#d8b45f"/>
+    <circle cx="78" cy="82" r="18" fill="#0c1420"/>
+    <circle cx="78" cy="82" r="17" fill="none" stroke="#223149" stroke-width="2"/>
+      <rect x="76.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(0 78 82)"/>
+      <rect x="76.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(72 78 82)"/>
+      <rect x="76.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(144 78 82)"/>
+    <circle cx="78" cy="82" r="8" fill="#b9c8de"/>
+    <circle cx="78" cy="70" r="2.6" fill="#d8b45f"/>
+  </g>
+  <g class="wheel wheel-front">
+    <circle cx="194" cy="82" r="18" fill="#0c1420"/>
+    <circle cx="194" cy="82" r="17" fill="none" stroke="#223149" stroke-width="2"/>
+      <rect x="192.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(0 194 82)"/>
+      <rect x="192.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(72 194 82)"/>
+      <rect x="192.6" y="67" width="2.8" height="30" rx="1.4" fill="#d6e2f2" opacity=".8" transform="rotate(144 194 82)"/>
+    <circle cx="194" cy="82" r="8" fill="#b9c8de"/>
+    <circle cx="194" cy="70" r="2.6" fill="#d8b45f"/>
   </g>
 </svg>

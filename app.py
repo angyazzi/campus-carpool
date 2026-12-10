@@ -534,6 +534,17 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
+        # The same door policy as sign-up, repeated here on purpose. Sign-up
+        # is not the only way into an account: the domain list can be widened
+        # for a demonstration and narrowed again afterwards, and accounts made
+        # while it was open would otherwise keep working forever. Checking at
+        # every login means the rule is whatever it is today.
+        if not allowed_email(email):
+            return page(
+                "Use your USEK address. Students end in @net.usek.edu.lb.",
+                email,
+            )
+
         user = db.session.scalar(select(User).where(User.email == email))
         if user is None or not user.check_password(password):
             # Deliberately vague: it must not reveal which emails exist.

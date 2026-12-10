@@ -509,6 +509,22 @@ t = token(staff, "/signup")
 r = staff.post("/signup", data={"csrf_token": t, "email": "teacher@usek.edu.lb",
                "password": "secret123"}, follow_redirects=True)
 check("a staff address is accepted", "Tell us who you are" in r.get_data(as_text=True))
+
+# Logging in is checked too, not just signing up. An account made while the
+# domain list was open must stop working once the list is narrowed again.
+outsider = app.test_client()
+t = token(outsider, "/login")
+r = outsider.post("/login", data={"csrf_token": t, "email": "driver@uni.edu",
+                  "password": "secret123"}, follow_redirects=True)
+body = r.get_data(as_text=True)
+check("an outside address cannot log in either", "Use your USEK address" in body)
+check("and it is turned away before any password is checked",
+      "Wrong email or password" not in body)
+
+t = token(outsider, "/login")
+r = outsider.post("/login", data={"csrf_token": t, "email": "teacher@usek.edu.lb",
+                  "password": "secret123"}, follow_redirects=True)
+check("a USEK address still gets in", "Tell us who you are" in r.get_data(as_text=True))
 _app.ALLOWED_EMAIL_DOMAINS = []
 
 print("\n=== past rides ===")
