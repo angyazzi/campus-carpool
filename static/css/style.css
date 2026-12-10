@@ -808,13 +808,13 @@ a {
     transparent 46px 108px
   );
   background-size: 108px 4px;
-  /* The car faces left and travels left, so the ground must run right. */
+  /* The car travels to the right, so the ground beneath it runs left. */
   animation: lane 0.75s linear infinite;
 }
 
 @keyframes lane {
   to {
-    background-position-x: 108px;
+    background-position-x: -108px;
   }
 }
 
@@ -832,13 +832,20 @@ a {
   width: clamp(200px, 23vw, 300px);
   filter: drop-shadow(0 18px 26px rgba(3, 10, 22, 0.6));
   height: auto;
-  /* Starts off the right-hand edge of the screen. */
-  transform: translateX(min(62vw, 760px));
+  /* The artwork is drawn facing left, so it is mirrored to face right: the
+     direction we read, and the direction it travels. Everything below has
+     to account for that mirror. */
+  /* Starts fully off the left-hand edge. The element sits at left: 50%, so
+     moving it half a viewport puts its leading edge at x=0, and the extra
+     320px (wider than the car ever gets) clears it completely. Written in
+     vw so it holds on any screen width. */
+  transform: translateX(calc(-50vw - 320px)) scaleX(-1);
 }
 
-/* Released by app.js on load: the car sweeps in and settles. */
 body.parked .car {
-  transform: translateX(0);
+  /* The mirror has to be repeated here, or the transition would unflip it
+     halfway across and the car would spin as it arrived. */
+  transform: translateX(0) scaleX(-1);
   transition: transform 1.75s cubic-bezier(0.17, 0.72, 0.21, 1);
 }
 
@@ -860,9 +867,12 @@ body.parked .car {
   animation: roll 0.91s linear infinite;
 }
 
+/* The car is mirrored, which reverses how a rotation looks on screen. This
+   negative turn is what appears clockwise to the viewer, which is correct
+   for a car travelling to the right. */
 @keyframes roll {
   to {
-    transform: rotate(360deg);
+    transform: rotate(-360deg);
   }
 }
 
