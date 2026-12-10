@@ -178,6 +178,13 @@ board = rider.get("/board").get_data(as_text=True)
 check("cancelled ride leaves the board", 'data-ride-card="1"' not in board)
 check("empty board shows its empty state", "Be the first out" in board)
 
+print("\n=== signing out ===")
+check("the header no longer carries a log out button",
+      "Log out" not in driver.get("/board").get_data(as_text=True))
+prof = driver.get("/profile").get_data(as_text=True)
+check("it lives on the profile instead", "Log out" in prof)
+check("and asks for a second tap", 'data-confirm="Sign out?"' in prof)
+
 print("\n=== phone numbers ===")
 import app as _appmod
 for written in ("03 123 456", "70-123-456", "+961 71 123 456", "0096176123456"):

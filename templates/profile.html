@@ -60,6 +60,26 @@
     {% endif %}
   </div>
 
+  {# Signing out lives here rather than in the header, where it sat next to
+     the links people actually want and was hit by accident. It takes two
+     taps. #}
+  {% if is_me %}
+    <div class="card">
+      <div class="spread">
+        <div>
+          <span class="label">This device</span>
+          <h3 style="margin-top: 4px">Signed in as {{ person.first_name }}</h3>
+          <p class="hint">You will stay signed in on this device for a month.</p>
+        </div>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button class="btn btn-ghost btn-sm" type="submit"
+                  data-confirm="Sign out?">Log out</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
   {# Somebody else's profile. The phone number is only in this page at all
      if the server decided we're on an accepted ride together. #}
   {% if not is_me %}

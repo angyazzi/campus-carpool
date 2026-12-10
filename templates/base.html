@@ -58,11 +58,6 @@
             <a href="{{ url_for('my_profile') }}"
                {% if request.endpoint in ('my_profile', 'edit_profile') %}class="is-active" aria-current="page"{% endif %}>Profile</a>
 
-            <form class="nav-logout" method="post" action="{{ url_for('logout') }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-              <button type="submit">Log out</button>
-            </form>
-
             <a class="nav-cta" href="{{ url_for('post_ride') }}">Post a ride</a>
           </div>
         </nav>
